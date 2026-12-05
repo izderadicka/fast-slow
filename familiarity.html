@@ -94,13 +94,16 @@
 
   <section id="results" hidden>
     <h2>Test 1: does clarity feel like memory?</h2>
-    <table>
-      <thead><tr><th>Words called &ldquo;seen&rdquo;</th><th>Crisp</th><th>Faded</th></tr></thead>
-      <tbody id="clarityRows"></tbody>
-    </table>
-    <p>The interesting row is <strong>new words</strong>: you never saw any of them, so every
-       &ldquo;seen&rdquo; is a false memory. If crisp new words got more false &ldquo;seen&rdquo; answers
-       than faded ones, the ease of reading them felt like familiarity.</p>
+    <p>Half of the test words were <strong>new</strong> &ndash; they were not in the list, so answering
+       &ldquo;seen&rdquo; to any of them is a false memory. The prediction: new words printed
+       <strong>crisp</strong> are easier to read, that ease feels like familiarity, so they get more false
+       &ldquo;seen&rdquo; answers than new words printed faded.</p>
+    <ul>
+      <li id="falseCrisp"></li>
+      <li id="falseFaded"></li>
+    </ul>
+    <p id="clarityVerdict"></p>
+    <p id="studiedRecall" class="muted"></p>
 
     <h2>Test 2: does memory look like clarity?</h2>
     <p id="pairResult"></p>
@@ -130,7 +133,8 @@ const PAIR_BLURS_PX = [2.5, 3, 3.5];
 const NEXT_TRIAL_MS = 300;
 
 const el = Object.fromEntries(
-  ['instruction', 'stage', 'progress', 'answers', 'next', 'results', 'clarityRows', 'pairResult']
+  ['instruction', 'stage', 'progress', 'answers', 'next', 'results', 'falseCrisp', 'falseFaded',
+   'clarityVerdict', 'studiedRecall', 'pairResult']
     .map(id => [id, document.getElementById(id)])
 );
 
@@ -252,19 +256,23 @@ async function runPairTest() {
 }
 
 function showResults() {
-  const seenShare = (isOld, isCrisp) => {
+  const saidSeen = (isOld, isCrisp) => {
     const group = run.clarityTrials.filter(trial => trial.isOld === isOld && trial.isCrisp === isCrisp);
-    return `${group.filter(trial => trial.saidSeen).length} of ${group.length}`;
+    return { count: group.filter(trial => trial.saidSeen).length, of: group.length };
   };
-  el.clarityRows.replaceChildren(...[['Studied words', true], ['New words', false]].map(([label, isOld]) => {
-    const row = document.createElement('tr');
-    row.append(...[label, seenShare(isOld, true), seenShare(isOld, false)].map(text => {
-      const cell = document.createElement('td');
-      cell.textContent = text;
-      return cell;
-    }));
-    return row;
-  }));
+  const crisp = saidSeen(false, true);
+  const faded = saidSeen(false, false);
+  el.falseCrisp.textContent = `Crisp new words: you wrongly said “seen” to ${crisp.count} of ${crisp.of}.`;
+  el.falseFaded.textContent = `Faded new words: you wrongly said “seen” to ${faded.count} of ${faded.of}.`;
+  el.clarityVerdict.textContent = crisp.count > faded.count
+    ? 'Crisp new words felt familiar more often – the illusion showed up.'
+    : crisp.count === faded.count
+      ? 'No difference this time – the illusion did not show up in this run.'
+      : 'Faded new words felt familiar more often – the opposite of the prediction this time.';
+  const studiedCrisp = saidSeen(true, true);
+  const studiedFaded = saidSeen(true, false);
+  el.studiedRecall.textContent = `For comparison, the words that really were in the list: you recognised `
+    + `${studiedCrisp.count} of ${studiedCrisp.of} crisp and ${studiedFaded.count} of ${studiedFaded.of} faded ones.`;
   const pickedOld = run.pairTrials.filter(trial => trial.pickedOld).length;
   el.pairResult.textContent = `You picked the studied word as clearer in ${pickedOld} of ${run.pairTrials.length} pairs `
     + `(chance would be ${run.pairTrials.length / 2}).`;
