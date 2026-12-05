@@ -13,6 +13,7 @@
     --card: #ffffff;
     --border: #d9d4c8;
     --accent: #b4521e;
+    --strain: #aaa498;
     --good: #2e7d32;
     --bad: #c62828;
   }
@@ -24,6 +25,7 @@
       --card: #262421;
       --border: #3d3a34;
       --accent: #f0935c;
+      --strain: #625d55;
       --good: #7cc47f;
       --bad: #ef7f7f;
     }
@@ -51,6 +53,9 @@
     font-size: 1.15rem;
   }
   .card p:last-child { margin-bottom: 0; }
+  /* Small washed-out print, as in the Princeton experiment: legible, but a strain to read. */
+  .strained .card { font-size: 0.8rem; color: var(--strain); }
+  .option { display: block; margin-top: 12px; }
   form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
   input, button {
     font: inherit;
@@ -78,8 +83,10 @@
 <main>
   <a class="back" href="index.html">&larr; All exercises</a>
   <h1>Intuitive answers</h1>
-  <p class="muted">From <em>Thinking, Fast and Slow</em>, chapter 3 &ndash; two puzzles that evoke an
-     answer that is intuitive, appealing, and wrong.</p>
+  <p class="muted">From <em>Thinking, Fast and Slow</em>, chapters 3 and 5 &ndash; puzzles that evoke an
+     answer that is intuitive, appealing, and wrong. Puzzles 1&ndash;3 are Shane Frederick's Cognitive
+     Reflection Test.</p>
+  <label class="option"><input id="strain" type="checkbox"> Show the puzzles in small, washed-out print</label>
 
   <section data-puzzle="batAndBall">
     <h2>1. Bat and ball</h2>
@@ -116,8 +123,65 @@
     </div>
   </section>
 
+  <section data-puzzle="widgets">
+    <h2>2. Widgets</h2>
+    <p>Answer as quickly as you can &ndash; you have <strong class="limit"></strong> seconds.</p>
+    <button class="start primary">Show the puzzle</button>
+
+    <div class="puzzle" hidden>
+      <div class="card">
+        <p>If it takes 5 machines 5 minutes to make 5 widgets, how long would it take 100 machines to
+           make 100 widgets?</p>
+      </div>
+      <div class="choices">
+        <button data-answer="100">100 minutes</button>
+        <button data-answer="5">5 minutes</button>
+        <span class="countdown"></span>
+      </div>
+    </div>
+
+    <div class="explanation" hidden>
+      <p class="verdict"></p>
+      <div class="solution">
+        <p>The pattern 5&ndash;5&ndash;5, 100&ndash;100&ndash;? suggests <strong>100 minutes</strong>, and it
+           is wrong. Each machine makes one widget in 5 minutes, so 100 machines make 100 widgets in the
+           same <strong>5 minutes</strong>.</p>
+      </div>
+      <button class="again">Try again</button>
+    </div>
+  </section>
+
+  <section data-puzzle="lilyPads">
+    <h2>3. Lily pads</h2>
+    <p>Answer as quickly as you can &ndash; you have <strong class="limit"></strong> seconds.</p>
+    <button class="start primary">Show the puzzle</button>
+
+    <div class="puzzle" hidden>
+      <div class="card">
+        <p>In a lake, there is a patch of lily pads. Every day, the patch doubles in size.</p>
+        <p>If it takes 48 days for the patch to cover the entire lake, how long would it take for the
+           patch to cover half of the lake?</p>
+      </div>
+      <div class="choices">
+        <button data-answer="24">24 days</button>
+        <button data-answer="47">47 days</button>
+        <span class="countdown"></span>
+      </div>
+    </div>
+
+    <div class="explanation" hidden>
+      <p class="verdict"></p>
+      <div class="solution">
+        <p>Half of 48 is <strong>24</strong>, which comes to mind at once &ndash; and it is wrong. The patch
+           doubles every day, so one day before it covers the whole lake it covers half: day
+           <strong>47</strong>.</p>
+      </div>
+      <button class="again">Try again</button>
+    </div>
+  </section>
+
   <section data-puzzle="roses">
-    <h2>2. Roses</h2>
+    <h2>4. Roses</h2>
     <p>Here is a logical argument &ndash; two premises and a conclusion. Decide as quickly as you can
        whether it is logically valid: does the conclusion follow from the premises? You have
        <strong class="limit"></strong> seconds.</p>
@@ -148,6 +212,15 @@
       <button class="again">Try again</button>
     </div>
   </section>
+
+  <section>
+    <h2>About the washed-out print</h2>
+    <p class="muted">Experimenters gave the Cognitive Reflection Test to 40 Princeton students. Half of them
+       saw the puzzles in a small font in washed-out gray print &ndash; legible, but a strain to read.
+       90% of the students who saw the normal font made at least one mistake, but only 35% of those who
+       saw the barely legible font did. Cognitive strain, whatever its source, mobilizes System 2, which
+       is more likely to reject the intuitive answer suggested by System 1.</p>
+  </section>
 </main>
 
 <script>
@@ -161,6 +234,16 @@ function parseCents(text) {
   return Math.round(isDollars ? number * 100 : number);
 }
 
+// A puzzle with two choices: the correct one and the intuitive, wrong one.
+function choiceVerdict({ correct, unit }) {
+  return (answer, after) => {
+    if (answer === undefined) return { text: 'Time is up – no answer.', isRight: false };
+    const isRight = answer === correct;
+    const judgement = isRight ? 'correct, well resisted!' : 'the intuitive answer, and wrong.';
+    return { text: `You answered ${answer} ${unit} ${after} – ${judgement}`, isRight };
+  };
+}
+
 // Each puzzle turns an answer given after `after` (e.g. "after 2.3 s") into a verdict;
 // `answer` is undefined when time ran out.
 const VERDICTS = {
@@ -171,6 +254,8 @@ const VERDICTS = {
     if (cents === 10) return { text: `You answered 10¢ ${after} – like most people, and wrong.`, isRight: false };
     return { text: `You answered ${cents}¢ ${after} – wrong.`, isRight: false };
   },
+  widgets: choiceVerdict({ correct: '5', unit: 'minutes' }),
+  lilyPads: choiceVerdict({ correct: '47', unit: 'days' }),
   roses(answer, after) {
     if (answer === undefined) return { text: 'Time is up – no answer.', isRight: false };
     if (answer === 'invalid') return { text: `You said not valid ${after} – correct, well resisted!`, isRight: true };
@@ -236,6 +321,8 @@ function setUpPuzzle(section) {
 }
 
 document.querySelectorAll('[data-puzzle]').forEach(setUpPuzzle);
+document.getElementById('strain').addEventListener('change', event =>
+  document.body.classList.toggle('strained', event.target.checked));
 </script>
 </body>
 </html>
