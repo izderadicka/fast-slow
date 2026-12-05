@@ -50,7 +50,7 @@
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 12px;
-    font: 600 2.4rem system-ui, sans-serif;
+    font: 600 clamp(1.5rem, 7.5vw, 2.4rem) system-ui, sans-serif;
     overflow: hidden;
   }
   .stage .faded { color: var(--faded); }
@@ -117,20 +117,58 @@
 
 <script>
 const WORD_POOL = [
-  'apple', 'river', 'chair', 'cloud', 'bread', 'stone', 'horse', 'piano', 'glass', 'tiger',
-  'candle', 'garden', 'pencil', 'window', 'button', 'carpet', 'bottle', 'forest', 'island', 'ladder',
-  'mirror', 'pocket', 'rabbit', 'saddle', 'tunnel', 'wallet', 'anchor', 'basket', 'castle', 'desert',
-  'engine', 'guitar', 'hammer', 'jacket', 'kettle', 'lemon', 'magnet', 'needle', 'orange', 'parrot',
-  'rocket', 'silver', 'ticket', 'violin', 'wagon', 'barrel', 'cactus', 'dinner', 'falcon', 'helmet',
-  'jungle', 'kitten', 'marble', 'napkin', 'onion', 'pepper', 'ribbon', 'spider', 'tomato', 'turtle',
+  'apple', 'river', 'chair', 'cloud', 'bread', 'stone', 'horse', 'piano', 'glass', 'tiger', 'candle',
+  'garden', 'pencil', 'window', 'button', 'carpet', 'bottle', 'forest', 'island', 'ladder', 'mirror',
+  'pocket', 'rabbit', 'saddle', 'tunnel', 'wallet', 'anchor', 'basket', 'castle', 'desert', 'engine',
+  'guitar', 'hammer', 'jacket', 'kettle', 'lemon', 'magnet', 'needle', 'orange', 'parrot', 'rocket',
+  'silver', 'ticket', 'violin', 'wagon', 'barrel', 'cactus', 'dinner', 'falcon', 'helmet', 'jungle',
+  'kitten', 'marble', 'napkin', 'onion', 'pepper', 'ribbon', 'spider', 'tomato', 'turtle', 'acorn',
+  'alarm', 'album', 'arrow', 'badge', 'bagel', 'banana', 'banjo', 'beach', 'beard', 'bell', 'bench',
+  'berry', 'blanket', 'blade', 'boat', 'bonnet', 'boot', 'bowl', 'brick', 'bridge', 'broom', 'brush',
+  'bucket', 'bullet', 'bunny', 'cabin', 'cable', 'camel', 'camera', 'canal', 'candy', 'canoe',
+  'canyon', 'cargo', 'carrot', 'cart', 'chain', 'chalk', 'cheese', 'cherry', 'chest', 'chicken',
+  'chimney', 'circle', 'clock', 'closet', 'clover', 'coat', 'coffee', 'coin', 'collar', 'comet',
+  'copper', 'corn', 'cotton', 'couch', 'cradle', 'crayon', 'cream', 'crown', 'cup', 'curtain',
+  'cushion', 'daisy', 'dragon', 'drawer', 'dress', 'drum', 'duck', 'eagle', 'elbow', 'emerald',
+  'fabric', 'fence', 'fern', 'fiddle', 'finger', 'flag', 'flame', 'flute', 'fork', 'fossil',
+  'fountain', 'frog', 'fruit', 'funnel', 'gate', 'ghost', 'giraffe', 'glove', 'goat', 'grape',
+  'gravel', 'hat', 'hawk', 'heart', 'hedge', 'hill', 'honey', 'hook', 'hose', 'iron', 'ivory',
+  'jelly', 'jewel', 'kayak', 'kernel', 'key', 'kite', 'knife', 'knot', 'lamp', 'leaf', 'leather',
+  'lever', 'lily', 'lion', 'lizard', 'lobster', 'locket', 'lotus', 'mango', 'maple', 'mask', 'meadow',
+  'medal', 'melon', 'mitten', 'monkey', 'moon', 'moss', 'motor', 'mouse', 'muffin', 'museum',
+  'mushroom', 'nail', 'nest', 'net', 'nickel', 'noodle', 'oak', 'oar', 'ocean', 'olive', 'otter',
+  'oven', 'owl', 'paddle', 'palace', 'panda', 'paper', 'peach', 'peanut', 'pearl', 'pebble', 'pillow',
+  'pirate', 'planet', 'plate', 'plum', 'pony', 'potato', 'puppet', 'purse', 'puzzle', 'quilt',
+  'radio', 'raft', 'rain', 'raisin', 'raven', 'reef', 'ring', 'robot', 'roof', 'rope', 'rose', 'ruby',
+  'rug', 'salad', 'salmon', 'sand', 'scarf', 'school', 'seal', 'shadow', 'shark', 'sheep', 'shell',
+  'shield', 'ship', 'shoe', 'shovel', 'sink', 'skate', 'sled', 'slipper', 'snail', 'snake', 'soap',
+  'sock', 'sofa', 'spoon', 'squid', 'stamp', 'star', 'statue', 'steam', 'stove', 'straw', 'string',
+  'sugar', 'sun', 'swan', 'sweater', 'table', 'tent', 'thread', 'throne', 'thumb', 'tile', 'toast',
+  'towel', 'tower', 'toy', 'tractor', 'train', 'tray', 'tree', 'trumpet', 'truck', 'tulip', 'valley',
+  'vase', 'velvet', 'village', 'wheel', 'whistle', 'wing', 'wire', 'wolf', 'wool', 'yacht', 'zebra',
+  'apron', 'attic', 'beetle', 'bison', 'blender', 'bracelet', 'cabbage', 'carton', 'cello', 'cobra',
+  'compass', 'cookie', 'coral', 'cricket', 'cupcake', 'dolphin', 'donkey', 'easel', 'firefly',
+  'flannel', 'garlic', 'glacier', 'goose', 'gourd', 'granite', 'hammock', 'harbor', 'harp', 'hatchet',
+  'hippo', 'igloo', 'jaguar', 'jigsaw', 'juggler', 'kennel', 'lagoon', 'lantern', 'lemur', 'llama',
+  'mammoth', 'mantle', 'meteor', 'minnow', 'moose', 'nectar', 'oasis', 'orchid', 'ostrich', 'oyster',
+  'pajamas', 'pantry', 'parsley', 'pelican', 'penguin', 'pickle', 'pigeon', 'pinecone', 'platter',
+  'pretzel', 'pumpkin', 'quarry', 'raccoon', 'radish', 'rattle', 'rhino', 'saucer', 'scooter',
+  'seaweed', 'sparrow', 'spinach', 'sponge', 'squirrel', 'stapler', 'teapot', 'thimble', 'toaster',
+  'trolley', 'tuxedo', 'unicorn', 'vulture', 'walnut', 'walrus', 'weasel', 'wizard', 'yogurt',
+  'anvil', 'buffalo', 'bulldog', 'canary', 'chisel', 'cocoon', 'crocus', 'dagger', 'falafel',
+  'goblet', 'hamster', 'heron', 'hornet', 'jasmine',
 ];
 const STUDY_COUNT = 12;
 const STUDY_SHOW_MS = 1500;
 const STUDY_GAP_MS = 300;
 const PAIR_COUNT = 10;
 // Both words of a pair get the same blur; it varies between pairs so the task is not trivial.
-const PAIR_BLURS_PX = [2.5, 3, 3.5];
+// In em, so the blur scales with the font size on small screens.
+const PAIR_BLURS_EM = [0.065, 0.08, 0.09];
 const NEXT_TRIAL_MS = 300;
+const WORDS_PER_RUN = 2 * STUDY_COUNT + PAIR_COUNT;
+// Words of earlier runs are not dealt again, so a "new" word is never one seen in a previous run.
+const USED_WORDS_KEY = 'familiarity-used-words';
 
 const el = Object.fromEntries(
   ['instruction', 'stage', 'progress', 'answers', 'next', 'results', 'falseCrisp', 'falseFaded',
@@ -149,10 +187,28 @@ function shuffled(values) {
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+// Storage can be unavailable (private windows, blocked site data); the page then only avoids
+// repeats within the current visit.
+let usedWords = new Set();
+try {
+  usedWords = new Set(JSON.parse(localStorage.getItem(USED_WORDS_KEY) ?? '[]'));
+} catch {}
+
+function markUsed(words) {
+  words.forEach(word => usedWords.add(word));
+  try {
+    localStorage.setItem(USED_WORDS_KEY, JSON.stringify([...usedWords]));
+  } catch {}
+}
+
+const unusedWords = () => WORD_POOL.filter(word => !usedWords.has(word));
+
 // One run: the studied words, the clarity test (studied and new words, half crisp, half faded,
 // balanced within each group) and equally blurred pairs of a studied word and a never-seen one.
 function dealRun() {
-  const words = shuffled(WORD_POOL);
+  if (unusedWords().length < WORDS_PER_RUN) usedWords = new Set();
+  const words = shuffled(unusedWords()).slice(0, WORDS_PER_RUN);
+  markUsed(words);
   const studied = words.slice(0, STUDY_COUNT);
   const newForClarity = words.slice(STUDY_COUNT, 2 * STUDY_COUNT);
   const newForPairs = words.slice(2 * STUDY_COUNT, 2 * STUDY_COUNT + PAIR_COUNT);
@@ -166,7 +222,7 @@ function dealRun() {
       oldWord,
       newWord: newForPairs[index],
       isOldOnLeft: index % 2 === 0,
-      blurPx: PAIR_BLURS_PX[index % PAIR_BLURS_PX.length],
+      blurEm: PAIR_BLURS_EM[index % PAIR_BLURS_EM.length],
     }))),
   };
 }
@@ -241,7 +297,7 @@ async function runPairTest() {
     showStage(...sides.map(side => {
       const button = document.createElement('button');
       button.textContent = side === 'old' ? trial.oldWord : trial.newWord;
-      button.style.filter = `blur(${trial.blurPx}px)`;
+      button.style.filter = `blur(${trial.blurEm}em)`;
       button.addEventListener('click', () => onAnswer?.(side));
       return button;
     }));
@@ -252,7 +308,7 @@ async function runPairTest() {
   el.stage.hidden = true;
   el.progress.hidden = true;
   showResults();
-  setStep('Done. Here is what your answers show.', 'Try again');
+  setStep(`Done. Here is what your answers show.${repeatNote()}`, 'Try again');
 }
 
 function showResults() {
@@ -283,8 +339,13 @@ function showResults() {
 const STEPS = [runStudy, runClarityTest, runPairTest];
 let stepIndex = 0;
 
+// Warns before a run that has to reuse words from earlier runs.
+const repeatNote = () => (unusedWords().length >= WORDS_PER_RUN
+  ? ''
+  : ' All words have been used, so the list starts over and some words may feel familiar from earlier runs.');
+
 function intro() {
-  setStep('First you will see a list of words, one at a time. Then two short tests.', 'Start');
+  setStep(`First you will see a list of words, one at a time. Then two short tests.${repeatNote()}`, 'Start');
 }
 
 el.next.addEventListener('click', () => {
