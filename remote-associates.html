@@ -90,6 +90,8 @@
      and a feeling that three words belong together long before you know why.</p>
   <p>Example: <strong>cottage &middot; Swiss &middot; cake</strong> &ndash; the word linked to all three is
      <em>cheese</em>. Each word makes a familiar compound or phrase with the answer.</p>
+  <p class="muted">Triads and their solve rates come from Bowden &amp; Jung-Beeman (2003), <em>Normative data
+     for 144 compound remote associate problems</em>.</p>
 
   <p id="instruction"></p>
   <div id="stage" class="stage" hidden></div>
@@ -124,55 +126,157 @@
 </main>
 
 <script>
-// Compound remote associates: each cue word forms a common compound or phrase with the solution.
+// Bowden & Jung-Beeman (2003), Normative data for 144 compound remote associate problems:
+// three cue words, the solution, and the % of students who solved it within 15 seconds.
+// Left out: the book's two examples (cheese, sky) and high/district/house, which has two solutions.
 const TRIADS = [
-  ['pine', 'crab', 'sauce', 'apple'],
-  ['tooth', 'potato', 'heart', 'sweet'],
-  ['dew', 'comb', 'bee', 'honey'],
-  ['duck', 'fold', 'dollar', 'bill'],
-  ['falling', 'actor', 'dust', 'star'],
-  ['night', 'wrist', 'stop', 'watch'],
-  ['river', 'note', 'account', 'bank'],
-  ['broken', 'clear', 'eye', 'glass'],
-  ['sore', 'shoulder', 'sweat', 'cold'],
-  ['fish', 'mine', 'rush', 'gold'],
-  ['surprise', 'line', 'birthday', 'party'],
-  ['cracker', 'fly', 'fighter', 'fire'],
-  ['shine', 'beam', 'struck', 'moon'],
-  ['safety', 'cushion', 'point', 'pin'],
-  ['chamber', 'staff', 'box', 'music'],
-  ['boot', 'summer', 'ground', 'camp'],
-  ['flower', 'friend', 'scout', 'girl'],
-  ['water', 'lick', 'shaker', 'salt'],
-  ['show', 'life', 'row', 'boat'],
-  ['worm', 'shelf', 'end', 'book'],
-  ['age', 'mile', 'sand', 'stone'],
-  ['envy', 'golf', 'beans', 'green'],
-  ['base', 'snow', 'dance', 'ball'],
-  ['room', 'bubble', 'salts', 'bath'],
-  ['ache', 'hunter', 'cabbage', 'head'],
-  ['measure', 'duct', 'video', 'tape'],
-  ['dream', 'break', 'light', 'day'],
-  ['carpet', 'alert', 'ink', 'red'],
-  ['cane', 'daddy', 'plum', 'sugar'],
-  ['playing', 'credit', 'report', 'card'],
-  ['strike', 'same', 'tennis', 'match'],
-  ['palm', 'shoe', 'house', 'tree'],
-  ['pie', 'luck', 'belly', 'pot'],
-  ['force', 'port', 'mail', 'air'],
-  ['fur', 'rack', 'tail', 'coat'],
-  ['wheel', 'hand', 'shopping', 'cart'],
-  ['right', 'cat', 'carbon', 'copy'],
-  ['home', 'sea', 'bed', 'sick'],
-  ['food', 'forward', 'track', 'fast'],
-  ['sleeping', 'tea', 'trash', 'bag'],
-  ['french', 'car', 'bull', 'horn'],
-  ['bump', 'egg', 'step', 'goose'],
-  ['coin', 'quick', 'spoon', 'silver'],
-  ['hound', 'pressure', 'shot', 'blood'],
-].map(([first, second, third, solution]) => ({ cues: [first, second, third], solution }));
+  ['cream', 'skate', 'water', 'ice', 92],
+  ['loser', 'throat', 'spot', 'sore', 86],
+  ['show', 'life', 'row', 'boat', 82],
+  ['night', 'wrist', 'stop', 'watch', 82],
+  ['duck', 'fold', 'dollar', 'bill', 80],
+  ['rocking', 'wheel', 'high', 'chair', 80],
+  ['dew', 'comb', 'bee', 'honey', 80],
+  ['fountain', 'baking', 'pop', 'soda', 78],
+  ['preserve', 'ranger', 'tropical', 'forest', 76],
+  ['aid', 'rubber', 'wagon', 'band', 75],
+  ['flake', 'mobile', 'cone', 'snow', 71],
+  ['cracker', 'fly', 'fighter', 'fire', 68],
+  ['safety', 'cushion', 'point', 'pin', 66],
+  ['cane', 'daddy', 'plum', 'sugar', 66],
+  ['dream', 'break', 'light', 'day', 64],
+  ['fish', 'mine', 'rush', 'gold', 63],
+  ['political', 'surprise', 'line', 'party', 61],
+  ['measure', 'worm', 'video', 'tape', 58],
+  ['sense', 'courtesy', 'place', 'common', 54],
+  ['worm', 'shelf', 'end', 'book', 53],
+  ['piece', 'mind', 'dating', 'game', 53],
+  ['flower', 'friend', 'scout', 'girl', 51],
+  ['river', 'note', 'account', 'bank', 50],
+  ['print', 'berry', 'bird', 'blue', 49],
+  ['pie', 'luck', 'belly', 'pot', 49],
+  ['date', 'alley', 'fold', 'blind', 47],
+  ['opera', 'hand', 'dish', 'soap', 47],
+  ['cadet', 'capsule', 'ship', 'space', 47],
+  ['fur', 'rack', 'tail', 'coat', 46],
+  ['stick', 'maker', 'point', 'match', 46],
+  ['hound', 'pressure', 'shot', 'blood', 42],
+  ['fox', 'man', 'peep', 'hole', 42],
+  ['sleeping', 'bean', 'trash', 'bag', 41],
+  ['dust', 'cereal', 'fish', 'bowl', 41],
+  ['light', 'birthday', 'stick', 'candle', 41],
+  ['food', 'forward', 'break', 'fast', 41],
+  ['shine', 'beam', 'struck', 'moon', 41],
+  ['peach', 'arm', 'tar', 'pit', 41],
+  ['water', 'mine', 'shaker', 'salt', 41],
+  ['palm', 'shoe', 'house', 'tree', 41],
+  ['basket', 'eight', 'snow', 'ball', 39],
+  ['wheel', 'hand', 'shopping', 'cart', 39],
+  ['right', 'cat', 'carbon', 'copy', 39],
+  ['home', 'sea', 'bed', 'sick', 38],
+  ['nuclear', 'feud', 'album', 'family', 37],
+  ['sandwich', 'house', 'golf', 'club', 36],
+  ['cross', 'rain', 'tie', 'bow', 34],
+  ['sage', 'paint', 'hair', 'brush', 34],
+  ['french', 'car', 'shoe', 'horn', 34],
+  ['boot', 'summer', 'ground', 'camp', 33],
+  ['chamber', 'mask', 'natural', 'gas', 33],
+  ['mill', 'tooth', 'dust', 'saw', 33],
+  ['main', 'sweeper', 'light', 'street', 33],
+  ['pike', 'coat', 'signal', 'turn', 33],
+  ['office', 'mail', 'hat', 'box', 32],
+  ['fly', 'clip', 'wall', 'paper', 32],
+  ['age', 'mile', 'sand', 'stone', 32],
+  ['catcher', 'food', 'hot', 'dog', 30],
+  ['wagon', 'break', 'radio', 'station', 30],
+  ['tank', 'hill', 'secret', 'top', 30],
+  ['health', 'taker', 'less', 'care', 29],
+  ['lift', 'card', 'mask', 'face', 29],
+  ['dress', 'dial', 'flower', 'sun', 29],
+  ['force', 'line', 'mail', 'air', 28],
+  ['guy', 'rain', 'down', 'fall', 28],
+  ['eight', 'skate', 'stick', 'figure', 28],
+  ['down', 'question', 'check', 'mark', 28],
+  ['animal', 'back', 'rat', 'pack', 28],
+  ['officer', 'cash', 'larceny', 'petty', 28],
+  ['pine', 'crab', 'sauce', 'apple', 26],
+  ['house', 'thumb', 'pepper', 'green', 26],
+  ['carpet', 'alert', 'ink', 'red', 26],
+  ['master', 'toss', 'finger', 'ring', 26],
+  ['hammer', 'gear', 'hunter', 'head', 25],
+  ['knife', 'light', 'pal', 'pen', 25],
+  ['foul', 'ground', 'mate', 'play', 25],
+  ['change', 'circuit', 'cake', 'short', 25],
+  ['way', 'board', 'sleep', 'walk', 25],
+  ['blank', 'list', 'mate', 'check', 24],
+  ['tail', 'water', 'flood', 'gate', 24],
+  ['marshal', 'child', 'piano', 'grand', 24],
+  ['cover', 'arm', 'wear', 'under', 24],
+  ['rain', 'test', 'stomach', 'acid', 22],
+  ['time', 'blown', 'nelson', 'full', 22],
+  ['pile', 'market', 'room', 'stock', 22],
+  ['mouse', 'bear', 'sand', 'trap', 22],
+  ['cat', 'number', 'phone', 'call', 21],
+  ['keg', 'puff', 'room', 'powder', 21],
+  ['trip', 'house', 'goal', 'field', 18],
+  ['fork', 'dark', 'man', 'pitch', 18],
+  ['fence', 'card', 'master', 'post', 18],
+  ['test', 'runner', 'map', 'road', 18],
+  ['man', 'glue', 'star', 'super', 18],
+  ['tooth', 'potato', 'heart', 'sweet', 18],
+  ['illness', 'bus', 'computer', 'terminal', 18],
+  ['type', 'ghost', 'screen', 'writer', 18],
+  ['mail', 'board', 'lung', 'black', 17],
+  ['teeth', 'arrest', 'start', 'false', 17],
+  ['iron', 'shovel', 'engine', 'steam', 17],
+  ['wet', 'law', 'business', 'suit', 17],
+  ['rope', 'truck', 'line', 'tow', 17],
+  ['off', 'military', 'first', 'base', 16],
+  ['spoon', 'cloth', 'card', 'table', 16],
+  ['cut', 'cream', 'war', 'cold', 14],
+  ['note', 'chain', 'master', 'key', 14],
+  ['shock', 'shave', 'taste', 'after', 13],
+  ['wise', 'work', 'tower', 'clock', 13],
+  ['grass', 'king', 'meat', 'crab', 13],
+  ['baby', 'spring', 'cap', 'shower', 13],
+  ['break', 'bean', 'cake', 'coffee', 12],
+  ['cry', 'front', 'ship', 'battle', 11],
+  ['hold', 'print', 'stool', 'foot', 11],
+  ['roll', 'bean', 'fish', 'jelly', 11],
+  ['horse', 'human', 'drag', 'race', 11],
+  ['oil', 'bar', 'tuna', 'salad', 11],
+  ['bottom', 'curve', 'hop', 'bell', 9],
+  ['tomato', 'bomb', 'picker', 'cherry', 9],
+  ['pea', 'shell', 'chest', 'nut', 9],
+  ['line', 'fruit', 'drunk', 'punch', 9],
+  ['bump', 'egg', 'step', 'goose', 8],
+  ['fight', 'control', 'machine', 'gun', 8],
+  ['home', 'arm', 'room', 'rest', 8],
+  ['child', 'scan', 'wash', 'brain', 7],
+  ['nose', 'stone', 'bear', 'brown', 7],
+  ['end', 'line', 'lock', 'dead', 7],
+  ['control', 'place', 'rate', 'birth', 5],
+  ['lounge', 'hour', 'napkin', 'cocktail', 5],
+  ['artist', 'hatch', 'route', 'escape', 5],
+  ['pet', 'bottom', 'garden', 'rock', 5],
+  ['mate', 'shoes', 'total', 'running', 5],
+  ['self', 'attorney', 'spending', 'defense', 4],
+  ['board', 'blade', 'back', 'switch', 4],
+  ['land', 'hand', 'house', 'farm', 3],
+  ['hungry', 'order', 'belt', 'money', 3],
+  ['forward', 'flush', 'razor', 'straight', 3],
+  ['shadow', 'chart', 'drop', 'eye', 1],
+  ['way', 'ground', 'weather', 'fair', 1],
+  ['cast', 'side', 'jump', 'broad', 0],
+  ['back', 'step', 'screen', 'door', 0],
+  ['reading', 'service', 'stick', 'lip', 0],
+  ['over', 'plant', 'horse', 'power', 0],
+].map(([first, second, third, solution, solvedIn15sPercent]) =>
+  ({ cues: [first, second, third], solution, solvedIn15sPercent }));
 
 const SOLVE_COUNT = 6;
+// Part 1 uses triads that at least this share of students solved in 15 s, so most are within reach.
+const MIN_SOLVE_PERCENT = 20;
 const SOLVE_SECONDS = 15;
 const GUESS_PAIRS = 10;
 const GUESS_MS = 2000;
@@ -195,30 +299,52 @@ function shuffled(values) {
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-// Unlinked triads take one cue from each of three different triads. Words that are some triad's
-// solution, or appear elsewhere in this run, are skipped: no ready-made answer and no repeats.
-function unlinkedTriads(sourceTriads, count, wordsInRun) {
-  const unusable = new Set([...TRIADS.map(triad => triad.solution), ...wordsInRun]);
-  const takeCue = donor => {
-    const cue = shuffled(donor.cues).find(word => !unusable.has(word));
-    unusable.add(cue);
-    return cue;
-  };
-  return Array.from({ length: count }, (_, index) => ({
-    cues: [0, 1, 2].map(offset => takeCue(sourceTriads[(3 * index + offset) % sourceTriads.length])),
-    solution: undefined,
-  }));
+const SOLUTIONS = new Set(TRIADS.map(triad => triad.solution));
+const shareATriad = (word, other) => TRIADS.some(({ cues }) => cues.includes(word) && cues.includes(other));
+
+// Picks triads that share no word with each other or with words already used in the run.
+function pickDisjoint(candidates, count, usedWords) {
+  const picked = [];
+  for (const triad of candidates) {
+    if (picked.length === count) break;
+    if (triad.cues.some(cue => usedWords.has(cue))) continue;
+    triad.cues.forEach(cue => usedWords.add(cue));
+    picked.push({ ...triad });
+  }
+  return picked;
+}
+
+// Unlinked triads are made of cue words from other triads. A word is skipped if it is some triad's
+// solution or already used in the run, and two words are never put together if any real triad
+// contains both – so no unlinked triad holds a piece of a real one.
+function unlinkedTriads(donors, count, usedWords) {
+  const candidates = shuffled([...new Set(donors.flatMap(triad => triad.cues))])
+    .filter(word => !SOLUTIONS.has(word) && !usedWords.has(word));
+  const triads = [];
+  let cues = [];
+  for (const word of candidates) {
+    if (triads.length === count) break;
+    if (cues.some(other => shareATriad(word, other))) continue;
+    cues.push(word);
+    if (cues.length === 3) {
+      triads.push({ cues, solution: undefined });
+      cues = [];
+    }
+  }
+  return triads;
 }
 
 function dealRun() {
+  const usedWords = new Set();
   const triads = shuffled(TRIADS);
-  const forSolving = triads.slice(0, SOLVE_COUNT);
-  const linked = triads.slice(SOLVE_COUNT, SOLVE_COUNT + GUESS_PAIRS);
-  const donors = triads.slice(SOLVE_COUNT + GUESS_PAIRS);
-  const wordsInRun = [...forSolving, ...linked].flatMap(triad => triad.cues);
+  const forSolving = pickDisjoint(
+    triads.filter(triad => triad.solvedIn15sPercent >= MIN_SOLVE_PERCENT), SOLVE_COUNT, usedWords);
+  const rest = triads.filter(triad => !forSolving.some(solving => solving.solution === triad.solution));
+  const linked = pickDisjoint(rest, GUESS_PAIRS, usedWords);
+  const donors = rest.filter(triad => !linked.some(link => link.solution === triad.solution));
   return {
     forSolving,
-    forGuessing: shuffled([...linked, ...unlinkedTriads(donors, GUESS_PAIRS, wordsInRun)]),
+    forGuessing: shuffled([...linked, ...unlinkedTriads(donors, GUESS_PAIRS, usedWords)]),
   };
 }
 
@@ -284,7 +410,8 @@ async function runSolving() {
     clearInterval(countdown);
     el.solveForm.hidden = true;
     triad.solved = typed !== undefined && isCorrectSolution(typed, triad.solution);
-    setStatus(triad.solved ? `Yes – ${triad.solution}!` : `The answer was: ${triad.solution}`,
+    const norm = `${triad.solvedIn15sPercent}% of students in the study found it within 15 s`;
+    setStatus(`${triad.solved ? `Yes – ${triad.solution}!` : `The answer was: ${triad.solution}`} (${norm})`,
       triad.solved ? 'good' : 'bad');
     el.next.textContent = index + 1 < run.forSolving.length ? 'Next triad' : 'On to part 2';
     el.next.hidden = false;
