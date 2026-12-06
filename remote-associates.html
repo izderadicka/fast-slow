@@ -57,6 +57,11 @@
     border-radius: 12px;
     font: 600 clamp(1.4rem, 7vw, 2rem) system-ui, sans-serif;
   }
+  .pace { display: block; margin-bottom: 12px; }
+  select { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 8px; max-width: 100%; }
+  .timebar { height: 6px; margin: 0 auto 4px; max-width: 320px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .timebar span { display: block; height: 100%; background: var(--accent); transform-origin: left; }
   .status { min-height: 1.5em; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
   .status.good { color: var(--good); font-weight: 600; }
   .status.bad { color: var(--bad); font-weight: 600; }
@@ -93,8 +98,16 @@
   <p class="muted">Triads and their solve rates come from Bowden &amp; Jung-Beeman (2003), <em>Normative data
      for 144 compound remote associate problems</em>.</p>
 
+  <label class="pace">Time limits
+    <select id="pace">
+      <option value="1">As in the experiments: 15 s to solve, 2 s to guess</option>
+      <option value="2">Relaxed: 30 s to solve, 4 s to guess</option>
+      <option value="3">Very relaxed: 45 s to solve, 6 s to guess</option>
+    </select>
+  </label>
   <p id="instruction"></p>
   <div id="stage" class="stage" hidden></div>
+  <div id="timebar" class="timebar" hidden><span></span></div>
   <div id="status" class="status" hidden></div>
   <form id="solveForm" hidden>
     <input id="solveInput" autocomplete="off" autocapitalize="off" aria-label="Linking word">
@@ -110,14 +123,14 @@
     <h2>Part 1: solving</h2>
     <p id="solveResult"></p>
 
-    <h2>Part 2: gut feeling in 2 seconds</h2>
+    <h2>Part 2: gut feeling</h2>
     <p id="guessSummary"></p>
     <table>
       <thead><tr><th>Triads</th><th>Judged correctly</th></tr></thead>
       <tbody id="guessRows"></tbody>
     </table>
-    <p>Two seconds is far too short to find the linking word, yet in the experiments people's guesses
-       were much more accurate than chance. A faint signal from associative memory makes a coherent
+    <p>In the experiment people had 2 seconds &ndash; far too short to find the linking word &ndash; yet
+       their guesses were much more accurate than chance. A faint signal from associative memory makes a coherent
        triad feel easier &ndash; a sense of cognitive ease &ndash; long before the answer comes to mind.</p>
     <p class="muted">With 20 guesses a single run is noisy: 13 or more correct is fairly unlikely by pure
        chance (about 13%). Linked triads in part 2, with their answers:</p>
@@ -277,13 +290,14 @@ const TRIADS = [
 const SOLVE_COUNT = 6;
 // Part 1 uses triads that at least this share of students solved in 15 s, so most are within reach.
 const MIN_SOLVE_PERCENT = 20;
+// Time limits of the experiments; the pace setting multiplies them for readers who need longer.
 const SOLVE_SECONDS = 15;
 const GUESS_PAIRS = 10;
-const GUESS_MS = 2000;
+const GUESS_SECONDS = 2;
 const GUESS_GAP_MS = 700;
 
 const el = Object.fromEntries(
-  ['instruction', 'stage', 'status', 'solveForm', 'solveInput', 'answers', 'next', 'results', 'solveResult',
+  ['pace', 'instruction', 'stage', 'timebar', 'status', 'solveForm', 'solveInput', 'answers', 'next', 'results', 'solveResult',
    'guessSummary', 'guessRows', 'linkedAnswers']
     .map(id => [id, document.getElementById(id)])
 );
@@ -335,6 +349,7 @@ function unlinkedTriads(donors, count, usedWords) {
 }
 
 function dealRun() {
+  const pace = Number(el.pace.value);
   const usedWords = new Set();
   const triads = shuffled(TRIADS);
   const forSolving = pickDisjoint(
@@ -343,6 +358,8 @@ function dealRun() {
   const linked = pickDisjoint(rest, GUESS_PAIRS, usedWords);
   const donors = rest.filter(triad => !linked.some(link => link.solution === triad.solution));
   return {
+    solveSeconds: SOLVE_SECONDS * pace,
+    guessSeconds: GUESS_SECONDS * pace,
     forSolving,
     forGuessing: shuffled([...linked, ...unlinkedTriads(donors, GUESS_PAIRS, usedWords)]),
   };
@@ -396,17 +413,17 @@ const isCorrectSolution = (typed, solution) => {
 async function runSolving() {
   for (const [index, triad] of run.forSolving.entries()) {
     setStep(`Part 1 (${index + 1} / ${run.forSolving.length}): find the word linked to all three. `
-      + `You have ${SOLVE_SECONDS} seconds.`);
+      + `You have ${run.solveSeconds} seconds.`);
     showTriad(triad);
     el.solveInput.value = '';
     el.solveForm.hidden = false;
     el.solveInput.focus();
     const startedAt = performance.now();
     const countdown = setInterval(() => {
-      setStatus(`${Math.ceil(SOLVE_SECONDS - (performance.now() - startedAt) / 1000)} s left`);
+      setStatus(`${Math.ceil(run.solveSeconds - (performance.now() - startedAt) / 1000)} s left`);
     }, 100);
-    setStatus(`${SOLVE_SECONDS} s left`);
-    const typed = await nextAnswer(SOLVE_SECONDS * 1000);
+    setStatus(`${run.solveSeconds} s left`);
+    const typed = await nextAnswer(run.solveSeconds * 1000);
     clearInterval(countdown);
     el.solveForm.hidden = true;
     triad.solved = typed !== undefined && isCorrectSolution(typed, triad.solution);
@@ -419,24 +436,32 @@ async function runSolving() {
   }
   el.stage.hidden = true;
   el.status.hidden = true;
-  setStep('Part 2: now you will not solve anything. Each triad is shown for only 2 seconds – too short to '
-    + 'find the answer. Half of them have a linking word, half do not. Go with your gut: press L if the '
+  setStep(`Part 2: now you will not solve anything. Each triad is shown for only ${run.guessSeconds} seconds `
+    + '– too short to find the answer. Half of them have a linking word, half do not. Go with your gut: press L if the '
     + 'words feel linked, N if not.', 'Start part 2');
   await nextClick();
 }
 
 async function runGuessing() {
-  setStep('Linked or not? Answer within 2 seconds.');
+  setStep(`Linked or not? Answer within ${run.guessSeconds} seconds.`);
   el.answers.hidden = false;
+  el.timebar.hidden = false;
+  const bar = el.timebar.firstElementChild;
   for (const [index, triad] of run.forGuessing.entries()) {
     setStatus(`${index + 1} / ${run.forGuessing.length}`);
     showTriad(triad);
-    triad.guess = await nextAnswer(GUESS_MS);
+    // The bar empties over the time allowed and freezes where it is when you answer.
+    bar.getAnimations().forEach(animation => animation.cancel());
+    const countdown = bar.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }],
+      { duration: run.guessSeconds * 1000, easing: 'linear', fill: 'forwards' });
+    triad.guess = await nextAnswer(run.guessSeconds * 1000);
+    countdown.pause();
     el.stage.replaceChildren();
     if (triad.guess === undefined) setStatus('Too slow', 'bad');
     await wait(GUESS_GAP_MS);
   }
   el.answers.hidden = true;
+  el.timebar.hidden = true;
   el.stage.hidden = true;
   el.status.hidden = true;
 }
@@ -444,7 +469,7 @@ async function runGuessing() {
 function showResults() {
   const solved = run.forSolving.filter(triad => triad.solved).length;
   el.solveResult.textContent = `You found ${solved} of ${run.forSolving.length} linking words within `
-    + `${SOLVE_SECONDS} seconds.`;
+    + `${run.solveSeconds} seconds.`;
   const isLinked = triad => triad.solution !== undefined;
   const judgedRight = triad => triad.guess === (isLinked(triad) ? 'linked' : 'unlinked');
   const correct = run.forGuessing.filter(judgedRight).length;
@@ -469,12 +494,14 @@ function showResults() {
 
 async function runAll() {
   run = dealRun();
+  el.pace.disabled = true;
   el.results.hidden = true;
   el.next.hidden = true;
   await runSolving();
   el.next.hidden = true;
   await runGuessing();
   showResults();
+  el.pace.disabled = false;
   setStep('Done. Here is how you did.', 'Try again');
   await nextClick();
   runAll();
@@ -493,8 +520,15 @@ document.addEventListener('keydown', event => {
   onAnswer(answer);
 });
 
-setStep('Part 1: six triads to solve, 15 seconds each. Part 2: twenty quick gut feelings, 2 seconds each.',
-  'Start');
+function intro() {
+  const pace = Number(el.pace.value);
+  setStep(`Part 1: six triads to solve, ${SOLVE_SECONDS * pace} seconds each. `
+    + `Part 2: twenty quick gut feelings, ${GUESS_SECONDS * pace} seconds each.`, 'Start');
+}
+el.pace.addEventListener('change', () => {
+  if (!run) intro();
+});
+intro();
 nextClick().then(runAll);
 </script>
 </body>
