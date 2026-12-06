@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remote associates</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f4ef;
+    --text: #22201c;
+    --muted: #6f6a60;
+    --card: #ffffff;
+    --border: #d9d4c8;
+    --accent: #b4521e;
+    --good: #2e7d32;
+    --bad: #c62828;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1a18;
+      --text: #ece8df;
+      --muted: #a09a8d;
+      --card: #262421;
+      --border: #3d3a34;
+      --accent: #f0935c;
+      --good: #7cc47f;
+      --bad: #ef7f7f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 system-ui, sans-serif;
+  }
+  main { max-width: 560px; margin: 0 auto; }
+  .back { display: inline-block; margin-bottom: 12px; color: var(--accent); text-decoration: none; }
+  .back:hover, .back:focus-visible { text-decoration: underline; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  h2 { margin: 24px 0 8px; font-size: 1.15rem; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  .stage {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 0.8em;
+    min-height: 130px;
+    margin: 20px 0 8px;
+    padding: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font: 600 clamp(1.4rem, 7vw, 2rem) system-ui, sans-serif;
+  }
+  .status { min-height: 1.5em; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .status.good { color: var(--good); font-weight: 600; }
+  .status.bad { color: var(--bad); font-weight: 600; }
+  form { display: flex; justify-content: center; gap: 10px; margin: 12px 0; }
+  .answers { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 12px 0; }
+  .answers button { width: 12em; padding: 14px 8px; }
+  input, button {
+    font: inherit;
+    color: inherit;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+  }
+  input { width: 10em; }
+  button { cursor: pointer; padding: 8px 18px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+  .controls { text-align: center; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; font-size: 0.85rem; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">&larr; All exercises</a>
+  <h1>Remote associates</h1>
+  <p class="muted">From <em>Thinking, Fast and Slow</em>, chapter 5 &ndash; Mednick's Remote Association Test,
+     and a feeling that three words belong together long before you know why.</p>
+  <p>Example: <strong>cottage &middot; Swiss &middot; cake</strong> &ndash; the word linked to all three is
+     <em>cheese</em>. Each word makes a familiar compound or phrase with the answer.</p>
+
+  <p id="instruction"></p>
+  <div id="stage" class="stage" hidden></div>
+  <div id="status" class="status" hidden></div>
+  <form id="solveForm" hidden>
+    <input id="solveInput" autocomplete="off" autocapitalize="off" aria-label="Linking word">
+    <button class="primary">Answer</button>
+  </form>
+  <div id="answers" class="answers" hidden>
+    <button data-answer="linked">Linked (L)</button>
+    <button data-answer="unlinked">Not linked (N)</button>
+  </div>
+  <div class="controls"><button id="next" class="primary"></button></div>
+
+  <section id="results" hidden>
+    <h2>Part 1: solving</h2>
+    <p id="solveResult"></p>
+
+    <h2>Part 2: gut feeling in 2 seconds</h2>
+    <p id="guessSummary"></p>
+    <table>
+      <thead><tr><th>Triads</th><th>Judged correctly</th></tr></thead>
+      <tbody id="guessRows"></tbody>
+    </table>
+    <p>Two seconds is far too short to find the linking word, yet in the experiments people's guesses
+       were much more accurate than chance. A faint signal from associative memory makes a coherent
+       triad feel easier &ndash; a sense of cognitive ease &ndash; long before the answer comes to mind.</p>
+    <p class="muted">With 20 guesses a single run is noisy: 13 or more correct is fairly unlikely by pure
+       chance (about 13%). Linked triads in part 2, with their answers:</p>
+    <p id="linkedAnswers" class="muted"></p>
+  </section>
+</main>
+
+<script>
+// Compound remote associates: each cue word forms a common compound or phrase with the solution.
+const TRIADS = [
+  ['pine', 'crab', 'sauce', 'apple'],
+  ['tooth', 'potato', 'heart', 'sweet'],
+  ['dew', 'comb', 'bee', 'honey'],
+  ['duck', 'fold', 'dollar', 'bill'],
+  ['falling', 'actor', 'dust', 'star'],
+  ['night', 'wrist', 'stop', 'watch'],
+  ['river', 'note', 'account', 'bank'],
+  ['broken', 'clear', 'eye', 'glass'],
+  ['sore', 'shoulder', 'sweat', 'cold'],
+  ['fish', 'mine', 'rush', 'gold'],
+  ['surprise', 'line', 'birthday', 'party'],
+  ['cracker', 'fly', 'fighter', 'fire'],
+  ['shine', 'beam', 'struck', 'moon'],
+  ['safety', 'cushion', 'point', 'pin'],
+  ['chamber', 'staff', 'box', 'music'],
+  ['boot', 'summer', 'ground', 'camp'],
+  ['flower', 'friend', 'scout', 'girl'],
+  ['water', 'lick', 'shaker', 'salt'],
+  ['show', 'life', 'row', 'boat'],
+  ['worm', 'shelf', 'end', 'book'],
+  ['age', 'mile', 'sand', 'stone'],
+  ['envy', 'golf', 'beans', 'green'],
+  ['base', 'snow', 'dance', 'ball'],
+  ['room', 'bubble', 'salts', 'bath'],
+  ['ache', 'hunter', 'cabbage', 'head'],
+  ['measure', 'duct', 'video', 'tape'],
+  ['dream', 'break', 'light', 'day'],
+  ['carpet', 'alert', 'ink', 'red'],
+  ['cane', 'daddy', 'plum', 'sugar'],
+  ['playing', 'credit', 'report', 'card'],
+  ['strike', 'same', 'tennis', 'match'],
+  ['palm', 'shoe', 'house', 'tree'],
+  ['pie', 'luck', 'belly', 'pot'],
+  ['force', 'port', 'mail', 'air'],
+  ['fur', 'rack', 'tail', 'coat'],
+  ['wheel', 'hand', 'shopping', 'cart'],
+  ['right', 'cat', 'carbon', 'copy'],
+  ['home', 'sea', 'bed', 'sick'],
+  ['food', 'forward', 'track', 'fast'],
+  ['sleeping', 'tea', 'trash', 'bag'],
+  ['french', 'car', 'bull', 'horn'],
+  ['bump', 'egg', 'step', 'goose'],
+  ['coin', 'quick', 'spoon', 'silver'],
+  ['hound', 'pressure', 'shot', 'blood'],
+].map(([first, second, third, solution]) => ({ cues: [first, second, third], solution }));
+
+const SOLVE_COUNT = 6;
+const SOLVE_SECONDS = 15;
+const GUESS_PAIRS = 10;
+const GUESS_MS = 2000;
+const GUESS_GAP_MS = 700;
+
+const el = Object.fromEntries(
+  ['instruction', 'stage', 'status', 'solveForm', 'solveInput', 'answers', 'next', 'results', 'solveResult',
+   'guessSummary', 'guessRows', 'linkedAnswers']
+    .map(id => [id, document.getElementById(id)])
+);
+
+function shuffled(values) {
+  const result = [...values];
+  for (let last = result.length - 1; last > 0; last -= 1) {
+    const other = Math.floor(Math.random() * (last + 1));
+    [result[last], result[other]] = [result[other], result[last]];
+  }
+  return result;
+}
+
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// Unlinked triads take one cue from each of three different triads. Words that are some triad's
+// solution, or appear elsewhere in this run, are skipped: no ready-made answer and no repeats.
+function unlinkedTriads(sourceTriads, count, wordsInRun) {
+  const unusable = new Set([...TRIADS.map(triad => triad.solution), ...wordsInRun]);
+  const takeCue = donor => {
+    const cue = shuffled(donor.cues).find(word => !unusable.has(word));
+    unusable.add(cue);
+    return cue;
+  };
+  return Array.from({ length: count }, (_, index) => ({
+    cues: [0, 1, 2].map(offset => takeCue(sourceTriads[(3 * index + offset) % sourceTriads.length])),
+    solution: undefined,
+  }));
+}
+
+function dealRun() {
+  const triads = shuffled(TRIADS);
+  const forSolving = triads.slice(0, SOLVE_COUNT);
+  const linked = triads.slice(SOLVE_COUNT, SOLVE_COUNT + GUESS_PAIRS);
+  const donors = triads.slice(SOLVE_COUNT + GUESS_PAIRS);
+  const wordsInRun = [...forSolving, ...linked].flatMap(triad => triad.cues);
+  return {
+    forSolving,
+    forGuessing: shuffled([...linked, ...unlinkedTriads(donors, GUESS_PAIRS, wordsInRun)]),
+  };
+}
+
+let run;
+// Resolves the answer the current trial is waiting for; undefined when none is awaited.
+let onAnswer;
+
+function nextAnswer(timeoutMs) {
+  return new Promise(resolve => {
+    const timeout = setTimeout(() => finish(undefined), timeoutMs);
+    function finish(answer) {
+      clearTimeout(timeout);
+      onAnswer = undefined;
+      resolve(answer);
+    }
+    onAnswer = finish;
+  });
+}
+
+function showTriad({ cues }) {
+  el.stage.replaceChildren(...cues.map(cue => {
+    const span = document.createElement('span');
+    span.textContent = cue;
+    return span;
+  }));
+  el.stage.hidden = false;
+}
+
+function setStatus(text, className = '') {
+  el.status.textContent = text;
+  el.status.className = `status ${className}`;
+  el.status.hidden = false;
+}
+
+function setStep(instruction, nextLabel) {
+  el.instruction.textContent = instruction;
+  el.next.textContent = nextLabel ?? '';
+  el.next.hidden = !nextLabel;
+}
+
+// Waits for the main button, used to move on after showing an answer.
+const nextClick = () => new Promise(resolve => el.next.addEventListener('click', resolve, { once: true }));
+
+const isCorrectSolution = (typed, solution) => {
+  const word = typed.trim().toLowerCase();
+  return word === solution || word === `${solution}s`;
+};
+
+async function runSolving() {
+  for (const [index, triad] of run.forSolving.entries()) {
+    setStep(`Part 1 (${index + 1} / ${run.forSolving.length}): find the word linked to all three. `
+      + `You have ${SOLVE_SECONDS} seconds.`);
+    showTriad(triad);
+    el.solveInput.value = '';
+    el.solveForm.hidden = false;
+    el.solveInput.focus();
+    const startedAt = performance.now();
+    const countdown = setInterval(() => {
+      setStatus(`${Math.ceil(SOLVE_SECONDS - (performance.now() - startedAt) / 1000)} s left`);
+    }, 100);
+    setStatus(`${SOLVE_SECONDS} s left`);
+    const typed = await nextAnswer(SOLVE_SECONDS * 1000);
+    clearInterval(countdown);
+    el.solveForm.hidden = true;
+    triad.solved = typed !== undefined && isCorrectSolution(typed, triad.solution);
+    setStatus(triad.solved ? `Yes – ${triad.solution}!` : `The answer was: ${triad.solution}`,
+      triad.solved ? 'good' : 'bad');
+    el.next.textContent = index + 1 < run.forSolving.length ? 'Next triad' : 'On to part 2';
+    el.next.hidden = false;
+    await nextClick();
+  }
+  el.stage.hidden = true;
+  el.status.hidden = true;
+  setStep('Part 2: now you will not solve anything. Each triad is shown for only 2 seconds – too short to '
+    + 'find the answer. Half of them have a linking word, half do not. Go with your gut: press L if the '
+    + 'words feel linked, N if not.', 'Start part 2');
+  await nextClick();
+}
+
+async function runGuessing() {
+  setStep('Linked or not? Answer within 2 seconds.');
+  el.answers.hidden = false;
+  for (const [index, triad] of run.forGuessing.entries()) {
+    setStatus(`${index + 1} / ${run.forGuessing.length}`);
+    showTriad(triad);
+    triad.guess = await nextAnswer(GUESS_MS);
+    el.stage.replaceChildren();
+    if (triad.guess === undefined) setStatus('Too slow', 'bad');
+    await wait(GUESS_GAP_MS);
+  }
+  el.answers.hidden = true;
+  el.stage.hidden = true;
+  el.status.hidden = true;
+}
+
+function showResults() {
+  const solved = run.forSolving.filter(triad => triad.solved).length;
+  el.solveResult.textContent = `You found ${solved} of ${run.forSolving.length} linking words within `
+    + `${SOLVE_SECONDS} seconds.`;
+  const isLinked = triad => triad.solution !== undefined;
+  const judgedRight = triad => triad.guess === (isLinked(triad) ? 'linked' : 'unlinked');
+  const correct = run.forGuessing.filter(judgedRight).length;
+  const tooSlow = run.forGuessing.filter(triad => triad.guess === undefined).length;
+  el.guessSummary.textContent = `You judged ${correct} of ${run.forGuessing.length} triads correctly `
+    + `(chance would be ${run.forGuessing.length / 2})`
+    + `${tooSlow ? `; ${tooSlow} ${tooSlow > 1 ? 'answers were' : 'answer was'} too slow and counted as wrong` : ''}.`;
+  el.guessRows.replaceChildren(...[['Linked', true], ['Not linked', false]].map(([label, linked]) => {
+    const group = run.forGuessing.filter(triad => isLinked(triad) === linked);
+    const row = document.createElement('tr');
+    row.append(...[label, `${group.filter(judgedRight).length} of ${group.length}`].map(text => {
+      const cell = document.createElement('td');
+      cell.textContent = text;
+      return cell;
+    }));
+    return row;
+  }));
+  el.linkedAnswers.textContent = run.forGuessing.filter(isLinked)
+    .map(({ cues, solution }) => `${cues.join(' · ')} → ${solution}`).join('; ');
+  el.results.hidden = false;
+}
+
+async function runAll() {
+  run = dealRun();
+  el.results.hidden = true;
+  el.next.hidden = true;
+  await runSolving();
+  el.next.hidden = true;
+  await runGuessing();
+  showResults();
+  setStep('Done. Here is how you did.', 'Try again');
+  await nextClick();
+  runAll();
+}
+
+el.solveForm.addEventListener('submit', event => {
+  event.preventDefault();
+  if (el.solveInput.value.trim()) onAnswer?.(el.solveInput.value);
+});
+el.answers.querySelectorAll('[data-answer]').forEach(button =>
+  button.addEventListener('click', () => onAnswer?.(button.dataset.answer)));
+document.addEventListener('keydown', event => {
+  const answer = { l: 'linked', n: 'unlinked' }[event.key.toLowerCase()];
+  if (!answer || el.answers.hidden || !onAnswer) return;
+  event.preventDefault();
+  onAnswer(answer);
+});
+
+setStep('Part 1: six triads to solve, 15 seconds each. Part 2: twenty quick gut feelings, 2 seconds each.',
+  'Start');
+nextClick().then(runAll);
+</script>
+</body>
+</html>
