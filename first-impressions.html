@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alan and Ben</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f4ef;
+    --text: #22201c;
+    --muted: #6f6a60;
+    --card: #ffffff;
+    --border: #d9d4c8;
+    --accent: #b4521e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1a18;
+      --text: #ece8df;
+      --muted: #a09a8d;
+      --card: #262421;
+      --border: #3d3a34;
+      --accent: #f0935c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 system-ui, sans-serif;
+  }
+  main { max-width: 560px; margin: 0 auto; }
+  .back { display: inline-block; margin-bottom: 12px; color: var(--accent); text-decoration: none; }
+  .back:hover, .back:focus-visible { text-decoration: underline; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  h2 { margin: 24px 0 8px; font-size: 1.15rem; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  .card {
+    margin: 20px 0 12px;
+    padding: 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    text-align: center;
+  }
+  .card .name { font-size: 1.3rem; font-weight: 600; margin-bottom: 8px; }
+  .traits { min-height: 3em; font-size: 1.15rem; }
+  .question { text-align: center; }
+  .scale { display: flex; justify-content: center; gap: 6px; margin: 8px 0 4px; }
+  .scale button { width: 2.6em; padding: 8px 0; }
+  .scale-labels { display: flex; justify-content: space-between; max-width: 22em; margin: 0 auto 12px;
+    font-size: 0.8rem; color: var(--muted); }
+  button {
+    font: inherit;
+    color: inherit;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 18px;
+    cursor: pointer;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+  th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { color: var(--muted); font-weight: 500; font-size: 0.85rem; }
+  td:last-child, th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">&larr; All exercises</a>
+  <h1>Alan and Ben</h1>
+  <p class="muted">From <em>Thinking, Fast and Slow</em>, chapter 7 &ndash; Solomon Asch's classic study of
+     first impressions and the halo effect.</p>
+  <p id="intro">You will read short descriptions of two people. Form an impression of each and say how
+     favourably you see him.</p>
+  <button id="start" class="primary">Start</button>
+
+  <div id="person" hidden>
+    <div class="card">
+      <div id="name" class="name"></div>
+      <div id="traits" class="traits"></div>
+    </div>
+    <div id="question" class="question" hidden>
+      <p>How favourably do you see <span id="questionName"></span>?</p>
+      <div id="scale" class="scale"></div>
+      <div class="scale-labels"><span>very unfavourably</span><span>very favourably</span></div>
+    </div>
+  </div>
+
+  <section id="results" hidden>
+    <h2>Your impressions</h2>
+    <table>
+      <thead><tr><th>Person</th><th>Your rating (1–7)</th></tr></thead>
+      <tbody id="ratingRows"></tbody>
+    </table>
+    <p id="verdict"></p>
+    <p>Look again: Alan and Ben have <strong>exactly the same six traits</strong> &ndash; only the order is
+       reversed. If you are like most of us, you viewed Alan much more favourably than Ben.</p>
+    <p>The initial traits in the list change the very meaning of the traits that appear later. The
+       stubbornness of an intelligent person is seen as likely to be justified and may actually evoke
+       respect, but intelligence in an envious and stubborn person makes him more dangerous.</p>
+    <p>This is the halo effect, and also an example of suppressed ambiguity: like the word
+       <em>bank</em>, the adjective <em>stubborn</em> is ambiguous and is interpreted in a way that makes
+       it coherent with the context.</p>
+    <p class="muted">Reading the two people one right after the other makes the trick easier to spot; in the
+       experiments each person saw only one of the two lists.</p>
+  </section>
+</main>
+
+<script>
+const PEOPLE = [
+  { name: 'Alan', traits: ['intelligent', 'industrious', 'impulsive', 'critical', 'stubborn', 'envious'] },
+  { name: 'Ben', traits: ['envious', 'stubborn', 'critical', 'impulsive', 'industrious', 'intelligent'] },
+];
+// Traits appear one at a time, so the impression builds up as the evidence accumulates.
+const TRAIT_MS = 1000;
+const SCALE = [1, 2, 3, 4, 5, 6, 7];
+
+const el = Object.fromEntries(
+  ['intro', 'start', 'person', 'name', 'traits', 'question', 'questionName', 'scale', 'results', 'ratingRows',
+   'verdict'].map(id => [id, document.getElementById(id)])
+);
+
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+function askRating() {
+  return new Promise(resolve => {
+    el.scale.replaceChildren(...SCALE.map(value => {
+      const button = document.createElement('button');
+      button.textContent = value;
+      button.addEventListener('click', () => resolve(value));
+      return button;
+    }));
+  });
+}
+
+async function describe({ name, traits }) {
+  el.name.textContent = name;
+  el.questionName.textContent = name;
+  el.traits.textContent = '';
+  el.question.hidden = true;
+  for (const [index] of traits.entries()) {
+    el.traits.textContent = traits.slice(0, index + 1).join(' – ');
+    await wait(TRAIT_MS);
+  }
+  el.question.hidden = false;
+  return askRating();
+}
+
+function showResults(ratings) {
+  el.ratingRows.replaceChildren(...PEOPLE.map(({ name, traits }, index) => {
+    const row = document.createElement('tr');
+    const person = document.createElement('td');
+    person.innerHTML = `<strong></strong><br><span class="muted"></span>`;
+    person.querySelector('strong').textContent = name;
+    person.querySelector('span').textContent = traits.join(' – ');
+    const rating = document.createElement('td');
+    rating.textContent = ratings[index];
+    row.append(person, rating);
+    return row;
+  }));
+  const [alan, ben] = ratings;
+  el.verdict.textContent = alan > ben
+    ? `You rated Alan ${alan - ben} point${alan - ben > 1 ? 's' : ''} higher than Ben – the first traits set the tone.`
+    : alan === ben
+      ? 'You rated them the same – you may have noticed the trick, or resisted the first impression.'
+      : 'You rated Ben higher than Alan – unusual; most people see Alan more favourably.';
+  el.results.hidden = false;
+}
+
+el.start.addEventListener('click', async () => {
+  el.start.hidden = true;
+  el.intro.hidden = true;
+  el.results.hidden = true;
+  el.person.hidden = false;
+  const ratings = [];
+  for (const person of PEOPLE) ratings.push(await describe(person));
+  el.person.hidden = true;
+  showResults(ratings);
+  el.start.textContent = 'Try again';
+  el.start.hidden = false;
+});
+</script>
+</body>
+</html>
