@@ -63,6 +63,7 @@
     padding: 8px 18px;
     cursor: pointer;
   }
+  button:disabled { opacity: 0.35; cursor: default; }
   button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
   table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
   th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: left; }
@@ -90,6 +91,8 @@
       <p>How favourably do you see <span id="questionName"></span>?</p>
       <div id="scale" class="scale"></div>
       <div class="scale-labels"><span>very unfavourably</span><span>very favourably</span></div>
+      <p id="differentHint" class="muted" hidden>The rating you gave the first person is not available &ndash;
+         decide whether you see this one more or less favourably.</p>
     </div>
   </div>
 
@@ -118,59 +121,63 @@ const PEOPLE = [
   { name: 'Alan', traits: ['intelligent', 'industrious', 'impulsive', 'critical', 'stubborn', 'envious'] },
   { name: 'Ben', traits: ['envious', 'stubborn', 'critical', 'impulsive', 'industrious', 'intelligent'] },
 ];
-// Traits appear one at a time, so the impression builds up as the evidence accumulates.
+// Traits appear one at a time and each replaces the last, so the impression builds up as the
+// evidence accumulates and the two lists are harder to compare word by word.
 const TRAIT_MS = 1000;
 const SCALE = [1, 2, 3, 4, 5, 6, 7];
 
 const el = Object.fromEntries(
-  ['intro', 'start', 'person', 'name', 'traits', 'question', 'questionName', 'scale', 'results', 'ratingRows',
-   'verdict'].map(id => [id, document.getElementById(id)])
+  ['intro', 'start', 'person', 'name', 'traits', 'question', 'questionName', 'scale', 'differentHint', 'results',
+   'ratingRows', 'verdict'].map(id => [id, document.getElementById(id)])
 );
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-function askRating() {
+// The second person cannot get the first person's rating, so every run shows which one you prefer.
+function askRating(takenRating) {
+  el.differentHint.hidden = takenRating === undefined;
   return new Promise(resolve => {
     el.scale.replaceChildren(...SCALE.map(value => {
       const button = document.createElement('button');
       button.textContent = value;
+      button.disabled = value === takenRating;
       button.addEventListener('click', () => resolve(value));
       return button;
     }));
   });
 }
 
-async function describe({ name, traits }) {
+const shuffled = values => [...values].sort(() => Math.random() - 0.5);
+
+async function describe({ name, traits }, takenRating) {
   el.name.textContent = name;
   el.questionName.textContent = name;
-  el.traits.textContent = '';
   el.question.hidden = true;
-  for (const [index] of traits.entries()) {
-    el.traits.textContent = traits.slice(0, index + 1).join(' – ');
+  for (const trait of traits) {
+    el.traits.textContent = trait;
     await wait(TRAIT_MS);
   }
+  el.traits.textContent = '';
   el.question.hidden = false;
-  return askRating();
+  return askRating(takenRating);
 }
 
-function showResults(ratings) {
-  el.ratingRows.replaceChildren(...PEOPLE.map(({ name, traits }, index) => {
+function showResults(ratings, order) {
+  el.ratingRows.replaceChildren(...order.map(({ name, traits }) => {
     const row = document.createElement('tr');
     const person = document.createElement('td');
     person.innerHTML = `<strong></strong><br><span class="muted"></span>`;
     person.querySelector('strong').textContent = name;
     person.querySelector('span').textContent = traits.join(' – ');
     const rating = document.createElement('td');
-    rating.textContent = ratings[index];
+    rating.textContent = ratings[name];
     row.append(person, rating);
     return row;
   }));
-  const [alan, ben] = ratings;
+  const { Alan: alan, Ben: ben } = ratings;
   el.verdict.textContent = alan > ben
     ? `You rated Alan ${alan - ben} point${alan - ben > 1 ? 's' : ''} higher than Ben – the first traits set the tone.`
-    : alan === ben
-      ? 'You rated them the same – you may have noticed the trick, or resisted the first impression.'
-      : 'You rated Ben higher than Alan – unusual; most people see Alan more favourably.';
+    : 'You rated Ben higher than Alan – unusual; most people see Alan more favourably.';
   el.results.hidden = false;
 }
 
@@ -179,10 +186,13 @@ el.start.addEventListener('click', async () => {
   el.intro.hidden = true;
   el.results.hidden = true;
   el.person.hidden = false;
-  const ratings = [];
-  for (const person of PEOPLE) ratings.push(await describe(person));
+  // Who comes first is random, so a habit of rating the first or second person higher cannot
+  // masquerade as the effect.
+  const order = shuffled(PEOPLE);
+  const ratings = {};
+  for (const person of order) ratings[person.name] = await describe(person, Object.values(ratings)[0]);
   el.person.hidden = true;
-  showResults(ratings);
+  showResults(ratings, order);
   el.start.textContent = 'Try again';
   el.start.hidden = false;
 });
