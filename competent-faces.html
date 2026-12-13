@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Competent faces</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f4ef;
+    --text: #22201c;
+    --muted: #6f6a60;
+    --card: #ffffff;
+    --border: #d9d4c8;
+    --accent: #b4521e;
+    --good: #3f8f4f;
+    --bad: #c0463b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1a18;
+      --text: #ece8df;
+      --muted: #a09a8d;
+      --card: #262421;
+      --border: #3d3a34;
+      --accent: #f0935c;
+      --good: #6cc07c;
+      --bad: #ec7a6f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 system-ui, sans-serif;
+  }
+  main { max-width: 560px; margin: 0 auto; }
+  .back { display: inline-block; margin-bottom: 12px; color: var(--accent); text-decoration: none; }
+  .back:hover, .back:focus-visible { text-decoration: underline; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  h2 { margin: 24px 0 8px; font-size: 1.15rem; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  label { display: block; margin: 4px 0; }
+  button {
+    font: inherit;
+    color: inherit;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 18px;
+    cursor: pointer;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+  .stage { position: relative; display: flex; gap: 12px; justify-content: center; margin: 20px 0 12px; }
+  .face { flex: 1; max-width: 240px; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden;
+    background: var(--border); }
+  .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .fixation { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 2.4rem; color: var(--muted); }
+  .question { text-align: center; }
+  .choices { display: flex; gap: 12px; justify-content: center; margin: 8px 0; }
+  .choices button { flex: 1; max-width: 240px; }
+  .skip { font-size: 0.85rem; color: var(--muted); background: none; border: none; text-decoration: underline; }
+  .score { font-size: 1.3rem; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 0.9rem; }
+  th, td { padding: 5px 4px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { color: var(--muted); font-weight: 500; font-size: 0.8rem; }
+  .hit { color: var(--good); }
+  .miss { color: var(--bad); }
+  .credits { font-size: 0.75rem; padding-left: 18px; }
+  a { color: var(--accent); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">&larr; All exercises</a>
+  <h1>Competent faces</h1>
+  <p class="muted">From <em>Thinking, Fast and Slow</em>, chapter 8 &ndash; Alex Todorov's studies of how we
+     judge competence from a face.</p>
+
+  <section id="intro">
+    <p>You will see the two main candidates of <span id="raceCount"></span> real US Senate elections, flashed
+       side by side. For each pair, pick the one who looks <strong>more competent</strong>. Go with your gut &ndash;
+       there is no time to think anyway.</p>
+    <p>If you recognise either person, press <em>I recognise one of them</em> and that pair is left out.</p>
+    <p class="muted">Show each pair for:</p>
+    <label><input type="radio" name="exposure" value="1000" checked> 1 second (Todorov 2005)</label>
+    <label><input type="radio" name="exposure" value="100"> 0.1 second (Ballew &amp; Todorov 2007)</label>
+    <p></p>
+    <button id="start" class="primary">Start</button>
+    <p id="loading" class="muted" hidden>Loading photos&hellip;</p>
+  </section>
+
+  <section id="trial" hidden>
+    <p id="progress" class="muted"></p>
+    <div class="stage">
+      <div class="face"><img id="leftFace" alt=""></div>
+      <div class="face"><img id="rightFace" alt=""></div>
+      <div id="fixation" class="fixation">+</div>
+    </div>
+    <div id="question" class="question" hidden>
+      <p>Who looks more competent?</p>
+      <div class="choices">
+        <button id="pickLeft">Left</button>
+        <button id="pickRight">Right</button>
+      </div>
+      <button id="skip" class="skip">I recognise one of them</button>
+    </div>
+  </section>
+
+  <section id="results" hidden>
+    <h2>Your result</h2>
+    <p class="score" id="score"></p>
+    <p id="scoreNote"></p>
+    <p>In Todorov's study, people saw the faces of candidates for about one second, without any political
+       context. In about <strong>70%</strong> of the races for senator, congressman and governor, the
+       candidate who won was the one whose face got the higher competence rating
+       (68.8% for the 2004 Senate races). Ballew and Todorov later showed that a tenth of a second is
+       enough for the same accuracy.</p>
+    <p>Kahneman's point: voters, too, are influenced by System 1. Competence is judged from a strong chin and
+       a slight confident smile &ndash; a face that, unknown to us, predicts nothing about how well the person
+       will do the job. The effect was about three times larger for voters who are politically uninformed
+       and watch a lot of television.</p>
+    <table>
+      <thead><tr><th>Race</th><th>You picked</th><th>Winner</th></tr></thead>
+      <tbody id="raceRows"></tbody>
+    </table>
+    <p class="muted">These are newer races than in the studies, and some photos were taken years after the
+       election. With only <span id="raceCount2"></span> pairs, luck alone moves the score by about &plusmn;13
+       points.</p>
+    <button id="again">Run again</button>
+  </section>
+
+  <h2>Sources</h2>
+  <p class="muted" style="font-size:0.85rem">Todorov, Mandisodza, Goren &amp; Hall (2005), Inferences of
+     competence from faces predict election outcomes, <em>Science</em> 308. Ballew &amp; Todorov (2007),
+     Predicting political elections from rapid and unreflective face judgments, <em>PNAS</em> 104.</p>
+  <p class="muted" style="font-size:0.85rem">Photos from Wikimedia Commons, converted to grayscale and cropped
+     to the face (three official portraits from the
+     <a href="https://github.com/unitedstates/images">unitedstates/images</a> collection):</p>
+  <ul id="credits" class="credits muted"></ul>
+</main>
+
+<script>
+// Winner first. Same-gender pairs, so the choice is not about gender.
+const RACES = [
+  { race: '2010 Pennsylvania', winner: 'toomey', loser: 'sestak' },
+  { race: '2010 Colorado', winner: 'bennet', loser: 'buck' },
+  { race: '2012 Montana', winner: 'tester', loser: 'rehberg' },
+  { race: '2012 Virginia', winner: 'kaine', loser: 'allen' },
+  { race: '2014 Colorado', winner: 'gardner', loser: 'udall' },
+  { race: '2014 Arkansas', winner: 'cotton', loser: 'pryor' },
+  { race: '2014 Alaska', winner: 'sullivan', loser: 'begich' },
+  { race: '2016 Wisconsin', winner: 'johnson', loser: 'feingold' },
+  { race: '2016 Indiana', winner: 'young', loser: 'bayh' },
+  { race: '2016 Ohio', winner: 'portman', loser: 'strickland' },
+  { race: '2016 New Hampshire', winner: 'hassan', loser: 'ayotte' },
+  { race: '2018 Indiana', winner: 'braun', loser: 'donnelly' },
+  { race: '2018 Florida', winner: 'scott', loser: 'nelson' },
+  { race: '2018 Arizona', winner: 'sinema', loser: 'mcsally' },
+  { race: '2020 Alabama', winner: 'tuberville', loser: 'jones' },
+];
+const PEOPLE = {
+  allen: {"name": "George Allen", "url": "https://commons.wikimedia.org/wiki/File:George_Allen_official_portrait.jpg", "author": "", "licence": "Public domain"},
+  ayotte: {"name": "Kelly Ayotte", "url": "https://commons.wikimedia.org/wiki/File:NH_Governor_Kelly_Ayotte_(December_11,_2025).jpg", "author": "Staff Sgt. David Marquis", "licence": "Public domain"},
+  bayh: {"name": "Evan Bayh", "url": "https://commons.wikimedia.org/wiki/File:SenatorBayh_(1).jpg", "author": "United States Senate", "licence": "Public domain"},
+  begich: {"name": "Mark Begich", "url": "https://commons.wikimedia.org/wiki/File:Mark_Begich,_official_portrait,_112th_Congress.jpg", "author": "United States Senate", "licence": "Public domain"},
+  bennet: {"name": "Michael Bennet", "url": "https://github.com/unitedstates/images", "author": "U.S. Congress", "licence": "Public domain"},
+  braun: {"name": "Mike Braun", "url": "https://github.com/unitedstates/images", "author": "U.S. Congress", "licence": "Public domain"},
+  buck: {"name": "Ken Buck", "url": "https://commons.wikimedia.org/wiki/File:Ken_Buck,_Official_Portrait,_114th_Congress_(cropped).jpg", "author": "United States Congress", "licence": "Public domain"},
+  cotton: {"name": "Tom Cotton", "url": "https://commons.wikimedia.org/wiki/File:Tom_Cotton_official_Senate_photo.jpg", "author": "U.S. Senate Photo Office", "licence": "Public domain"},
+  donnelly: {"name": "Joe Donnelly", "url": "https://commons.wikimedia.org/wiki/File:Joe_Donnelly,_U.S._Ambassador.jpg", "author": "United States Department of State", "licence": "Public domain"},
+  feingold: {"name": "Russ Feingold", "url": "https://github.com/unitedstates/images", "author": "U.S. Congress", "licence": "Public domain"},
+  gardner: {"name": "Cory Gardner", "url": "https://commons.wikimedia.org/wiki/File:Cory_Gardner_official_Senate_portrait.jpeg", "author": "United States Congress", "licence": "Public domain"},
+  hassan: {"name": "Maggie Hassan", "url": "https://commons.wikimedia.org/wiki/File:Maggie_Hassan,_official_portrait,_115th_Congress.jpg", "author": "Official Senate Photographer, U.S. Senate Photographic Studio-Renee Bouchard", "licence": "Public domain"},
+  johnson: {"name": "Ron Johnson", "url": "https://commons.wikimedia.org/wiki/File:Ron_Johnson_portrait_117th_Congress.jpg", "author": "United States Senate Photographic Studio", "licence": "Public domain"},
+  jones: {"name": "Doug Jones", "url": "https://commons.wikimedia.org/wiki/File:Senator_Doug_Jones_official_photo_(1).jpg", "author": "U.S. Senate Photographic Studio-Renee Bouchard", "licence": "Public domain"},
+  kaine: {"name": "Tim Kaine", "url": "https://commons.wikimedia.org/wiki/File:Tim_Kaine,_official_portrait_(119th_Congress).jpg", "author": "Rosa Pineda", "licence": "Public domain"},
+  mcsally: {"name": "Martha McSally", "url": "https://commons.wikimedia.org/wiki/File:Sen._Martha_McSally_official_Senate_headshot_116th_congress.jpg", "author": "United States Senate Photographic Studio", "licence": "Public domain"},
+  nelson: {"name": "Bill Nelson", "url": "https://commons.wikimedia.org/wiki/File:NASA_Administrator_Bill_Nelson_Official_Portrait_(NHQ202105170001).jpg", "author": "Bill Ingalls", "licence": "Public domain"},
+  portman: {"name": "Rob Portman", "url": "https://commons.wikimedia.org/wiki/File:Rob_Portman_official_portrait.jpg", "author": "US Senate Photography", "licence": "Public domain"},
+  pryor: {"name": "Mark Pryor", "url": "https://commons.wikimedia.org/wiki/File:Mark_Pryor,_Official_Portrait,_112th_Congress_(2011)_1.jpg", "author": "US Senate Photographic Studio", "licence": "Public domain"},
+  rehberg: {"name": "Denny Rehberg", "url": "https://commons.wikimedia.org/wiki/File:Denny_Rehberg,_official_portrait,_111th_Congress.jpg", "author": "United States Congress", "licence": "Public domain"},
+  scott: {"name": "Rick Scott", "url": "https://commons.wikimedia.org/wiki/File:Official_Portrait_of_Senator_Rick_Scott_(R-FL).jpg", "author": "United States Senate Photographic Studio", "licence": "Public domain"},
+  sestak: {"name": "Joe Sestak", "url": "https://commons.wikimedia.org/wiki/File:Congressman_Sestak_Official_Congressional_headshot.jpg", "author": "US Congress", "licence": "Public domain"},
+  sinema: {"name": "Kyrsten Sinema", "url": "https://commons.wikimedia.org/wiki/File:Kyrsten_Sinema_in_2020_(cropped).jpg", "author": "United States Senate - Office of Kyrsten Sinema", "licence": "Public domain"},
+  strickland: {"name": "Ted Strickland", "url": "https://commons.wikimedia.org/wiki/File:Ted_Strickland_photo.jpg", "author": "AFL-CIO America's Unions", "licence": "CC BY 2.0"},
+  sullivan: {"name": "Dan Sullivan", "url": "https://commons.wikimedia.org/wiki/File:Senator_Dan_Sullivan_official.jpg", "author": "United States Senate", "licence": "Public domain"},
+  tester: {"name": "Jon Tester", "url": "https://commons.wikimedia.org/wiki/File:JonTester.jpg", "author": "U.S. Congress", "licence": "Public domain"},
+  toomey: {"name": "Pat Toomey", "url": "https://commons.wikimedia.org/wiki/File:Pat_Toomey_official_photo.jpg", "author": "United States Senate", "licence": "Public domain"},
+  tuberville: {"name": "Tommy Tuberville", "url": "https://commons.wikimedia.org/wiki/File:Tommy_tuberville.jpg", "author": "Rebecca Hammel on behalf of the U.S. Senate", "licence": "Public domain"},
+  udall: {"name": "Mark Udall", "url": "https://commons.wikimedia.org/wiki/File:MarkUdall-Senate_Portrait.jpg", "author": "United States Senate", "licence": "Public domain"},
+  young: {"name": "Todd Young", "url": "https://commons.wikimedia.org/wiki/File:Sen._Todd_Young_official_photo_(slight_crop_2).jpg", "author": "Rebecca Hammel, U.S. Senate Photographic Services", "licence": "Public domain"},
+};
+const FIXATION_MS = 700;
+
+const el = Object.fromEntries(
+  ['intro', 'raceCount', 'raceCount2', 'start', 'loading', 'trial', 'progress', 'leftFace', 'rightFace',
+   'fixation', 'question', 'pickLeft', 'pickRight', 'skip', 'results', 'score', 'scoreNote', 'raceRows',
+   'again', 'credits'].map(id => [id, document.getElementById(id)])
+);
+
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const photo = slug => `faces/${slug}.jpg`;
+const nameOf = slug => PEOPLE[slug].name;
+
+function shuffled(items) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function preload(slugs) {
+  return Promise.all(slugs.map(slug => {
+    const img = new Image();
+    img.src = photo(slug);
+    return img.decode().catch(() => {});
+  }));
+}
+
+// Resolves with 'left', 'right' or 'skip'.
+function nextPick() {
+  return new Promise(resolve => {
+    const answer = choice => {
+      document.removeEventListener('keydown', onKey);
+      [el.pickLeft, el.pickRight, el.skip].forEach(b => (b.onclick = null));
+      resolve(choice);
+    };
+    const onKey = e => {
+      if (e.key === 'ArrowLeft') answer('left');
+      if (e.key === 'ArrowRight') answer('right');
+    };
+    document.addEventListener('keydown', onKey);
+    el.pickLeft.onclick = () => answer('left');
+    el.pickRight.onclick = () => answer('right');
+    el.skip.onclick = () => answer('skip');
+  });
+}
+
+async function showPair(left, right, exposureMs) {
+  el.leftFace.src = photo(left);
+  el.rightFace.src = photo(right);
+  el.leftFace.hidden = el.rightFace.hidden = true;
+  el.fixation.hidden = false;
+  el.question.hidden = true;
+  await Promise.all([el.leftFace.decode(), el.rightFace.decode()]).catch(() => {});
+  await wait(FIXATION_MS);
+  el.fixation.hidden = true;
+  el.leftFace.hidden = el.rightFace.hidden = false;
+  await new Promise(requestAnimationFrame);
+  await wait(exposureMs);
+  el.leftFace.hidden = el.rightFace.hidden = true;
+  el.question.hidden = false;
+}
+
+async function run() {
+  const exposureMs = Number(document.querySelector('input[name=exposure]:checked').value);
+  el.start.disabled = true;
+  el.loading.hidden = false;
+  await preload(Object.keys(PEOPLE));
+  el.loading.hidden = true;
+  el.start.disabled = false;
+  el.intro.hidden = true;
+  el.results.hidden = true;
+  el.trial.hidden = false;
+
+  const answers = [];
+  const races = shuffled(RACES);
+  for (const [i, race] of races.entries()) {
+    el.progress.textContent = `Pair ${i + 1} of ${races.length}`;
+    const [left, right] = shuffled([race.winner, race.loser]);
+    await showPair(left, right, exposureMs);
+    const pick = await nextPick();
+    if (pick !== 'skip') answers.push({ ...race, picked: pick === 'left' ? left : right });
+  }
+  showResults(answers);
+}
+
+function showResults(answers) {
+  el.trial.hidden = true;
+  el.results.hidden = false;
+  const hits = answers.filter(a => a.picked === a.winner).length;
+  const percent = answers.length ? Math.round((100 * hits) / answers.length) : 0;
+  el.score.textContent = answers.length
+    ? `Your "more competent" face won ${hits} of ${answers.length} races (${percent}%).`
+    : 'You recognised everyone, so there is nothing to score.';
+  el.scoreNote.textContent = 'Picking at random would give about 50%.';
+  el.raceRows.replaceChildren(...answers.map(a => {
+    const row = document.createElement('tr');
+    const hit = a.picked === a.winner;
+    row.innerHTML = '<td></td><td></td><td></td>';
+    row.cells[0].textContent = a.race;
+    row.cells[1].textContent = `${hit ? '✓' : '✗'} ${nameOf(a.picked)}`;
+    row.cells[1].className = hit ? 'hit' : 'miss';
+    row.cells[2].textContent = nameOf(a.winner);
+    return row;
+  }));
+}
+
+el.raceCount.textContent = el.raceCount2.textContent = RACES.length;
+el.credits.replaceChildren(...Object.values(PEOPLE).map(p => {
+  const item = document.createElement('li');
+  const link = document.createElement('a');
+  link.href = p.url;
+  link.textContent = p.name;
+  item.append(link, ` – ${p.author ? p.author + ', ' : ''}${p.licence}`);
+  return item;
+}));
+el.start.onclick = run;
+el.again.onclick = () => {
+  el.results.hidden = true;
+  el.intro.hidden = false;
+  window.scrollTo(0, 0);
+};
+</script>
+</body>
+</html>
