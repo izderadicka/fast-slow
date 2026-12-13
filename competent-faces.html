@@ -58,6 +58,8 @@
   .face { flex: 1; max-width: 240px; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden;
     background: var(--border); }
   .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .stage.asking .face { display: flex; align-items: center; justify-content: center; }
+  .stage.asking .face::after { content: '?'; font-size: 7rem; font-weight: 700; color: var(--muted); }
   .fixation { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     font-size: 2.4rem; color: var(--muted); }
   .question { text-align: center; }
@@ -97,7 +99,7 @@
 
   <section id="trial" hidden>
     <p id="progress" class="muted"></p>
-    <div class="stage">
+    <div id="stage" class="stage">
       <div class="face"><img id="leftFace" alt=""></div>
       <div class="face"><img id="rightFace" alt=""></div>
       <div id="fixation" class="fixation">+</div>
@@ -199,7 +201,7 @@ const PEOPLE = {
 const FIXATION_MS = 700;
 
 const el = Object.fromEntries(
-  ['intro', 'raceCount', 'raceCount2', 'start', 'loading', 'trial', 'progress', 'leftFace', 'rightFace',
+  ['intro', 'stage', 'raceCount', 'raceCount2', 'start', 'loading', 'trial', 'progress', 'leftFace', 'rightFace',
    'fixation', 'question', 'pickLeft', 'pickRight', 'skip', 'results', 'score', 'scoreNote', 'raceRows',
    'again', 'credits'].map(id => [id, document.getElementById(id)])
 );
@@ -250,6 +252,7 @@ async function showPair(left, right, exposureMs) {
   el.leftFace.hidden = el.rightFace.hidden = true;
   el.fixation.hidden = false;
   el.question.hidden = true;
+  el.stage.classList.remove('asking');
   await Promise.all([el.leftFace.decode(), el.rightFace.decode()]).catch(() => {});
   await wait(FIXATION_MS);
   el.fixation.hidden = true;
@@ -258,6 +261,7 @@ async function showPair(left, right, exposureMs) {
   await wait(exposureMs);
   el.leftFace.hidden = el.rightFace.hidden = true;
   el.question.hidden = false;
+  el.stage.classList.add('asking');
 }
 
 async function run() {
