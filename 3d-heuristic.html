@@ -45,11 +45,13 @@
     margin: 20px 0;
   }
   svg { display: block; width: 100%; height: auto; }
-  .corridor { stroke: var(--text); stroke-width: 2.2; fill: none; }
+  /* The picture stays black on white in both themes, like the printed figure. */
+  .picture { background: #fff; }
+  .corridor { stroke: #000; stroke-width: 2.2; fill: none; }
   .card svg { max-height: 75vh; }
   a { color: var(--accent); }
-  .person { fill: var(--text); }
-  .rulers { stroke: var(--accent); stroke-width: 2.5; }
+  .person { fill: #000; }
+  .rulers { stroke: #b4521e; stroke-width: 2.5; }
   .choices { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
   button {
     font: inherit;
@@ -73,7 +75,7 @@
      answered in place of the one that was asked.</p>
   <p>Look at the picture of the three men.</p>
 
-  <div class="card">
+  <div class="card picture">
     <svg viewBox="0 0 300 400" role="img" aria-label="Three men walking along a walkway drawn in perspective">
       <defs>
         <symbol id="person" viewBox="0 0 60 130">
