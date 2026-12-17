@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three men in a corridor</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f4ef;
+    --text: #22201c;
+    --muted: #6f6a60;
+    --card: #ffffff;
+    --border: #d9d4c8;
+    --accent: #b4521e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1a18;
+      --text: #ece8df;
+      --muted: #a09a8d;
+      --card: #262421;
+      --border: #3d3a34;
+      --accent: #f0935c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 system-ui, sans-serif;
+  }
+  main { max-width: 560px; margin: 0 auto; }
+  .back { display: inline-block; margin-bottom: 12px; color: var(--accent); text-decoration: none; }
+  .back:hover, .back:focus-visible { text-decoration: underline; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin: 20px 0;
+  }
+  svg { display: block; width: 100%; height: auto; }
+  .corridor { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+  .person { fill: var(--text); }
+  .rulers { stroke: var(--accent); stroke-width: 2.5; }
+  .choices { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+  button {
+    font: inherit;
+    color: inherit;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 18px;
+    cursor: pointer;
+  }
+  button.chosen { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">&larr; All exercises</a>
+  <h1>Three men in a corridor</h1>
+  <p class="muted">From <em>Thinking, Fast and Slow</em>, chapter 9 &ndash; the 3-D heuristic, an easy question
+     answered in place of the one that was asked.</p>
+  <p>Look at the picture of the three men.</p>
+
+  <div class="card">
+    <svg viewBox="0 0 400 300" role="img" aria-label="Three men standing in a corridor drawn in perspective">
+      <defs>
+        <symbol id="person" viewBox="0 0 40 110">
+          <circle cx="20" cy="10" r="9"/>
+          <path d="M8 22 H32 L38 58 H33 L29 34 V62 L28 110 H22 L20 70 L18 110 H12 L11 62 V34 L7 58 H2 Z"/>
+        </symbol>
+      </defs>
+      <path id="corridor" class="corridor" d="M0 0 L250 80 M400 0 L330 80 M0 300 L250 150 M400 300 L330 150 M250 80 H330 V150 H250 Z M93.8 30.0 V243.8 H373.8 V30.0 M136.4 43.6 V218.2 H361.8 V43.6 M160.7 51.4 V203.6 H355.0 V51.4 M176.5 56.5 V194.1 H350.6 V56.5 M187.5 60.0 V187.5 H347.5 V60.0 M195.7 62.6 V182.6 H345.2 V62.6 M201.9 64.6 V178.8 H343.5 V64.6 M206.9 66.2 V175.9 H342.1 V66.2 M133.3 300 L276.7 150 M266.7 300 L303.3 150"/>
+      <g class="person">
+        <use href="#person" x="70" y="178" width="40" height="110"/>
+        <use href="#person" x="165" y="122" width="40" height="110"/>
+        <use href="#person" x="270" y="68" width="40" height="110"/>
+      </g>
+      <path id="rulers" class="rulers" d="M118 178 V288 M113 178 H123 M113 288 H123 M213 122 V232 M208 122 H218 M208 232 H218 M318 68 V178 M313 68 H323 M313 178 H323" hidden/>
+    </svg>
+  </div>
+
+  <p><strong>As printed on the page, is the figure on the right larger than the figure on the left?</strong></p>
+  <div class="choices">
+    <button data-choice="larger">Yes, larger</button>
+    <button data-choice="same">Same size</button>
+    <button data-choice="smaller">No, smaller</button>
+  </div>
+
+  <div id="reveal" hidden>
+    <p id="feedback"></p>
+    <p>The orange bars are all the same length: the three figures are exactly the same size. Hide the
+       corridor to see it plainly, then bring it back &ndash; the right one grows again.</p>
+    <div class="actions">
+      <button id="toggleCorridor">Hide the corridor</button>
+      <button id="reset">Start over</button>
+    </div>
+    <p></p>
+    <p>The corridor is drawn in perspective and seems to go into the depth plane. Your perceptual system
+       automatically interprets the picture as a three-dimensional scene, not as an image printed on a flat
+       surface. In the 3-D interpretation, the person on the right is both much farther away and much larger
+       than the person on the left.</p>
+    <p>For most of us this impression of 3-D size is overwhelming. Only visual artists and experienced
+       photographers have learned to see the drawing as an object on the page. For the rest of us,
+       <strong>substitution</strong> occurs: the dominant impression of 3-D size dictates the judgment of
+       2-D size. You were asked an unusual question (size on the page) and answered an easier one (size in
+       the scene) &ndash; without noticing the switch.</p>
+  </div>
+</main>
+
+<script>
+const FEEDBACK = {
+  larger: 'That is what almost everyone sees – and it is wrong.',
+  same: 'Correct – though you probably measured it, or knew the trick, rather than saw it.',
+  smaller: 'Unusual – most people see the right figure as larger. In fact neither is.',
+};
+
+const el = Object.fromEntries(
+  ['corridor', 'rulers', 'reveal', 'feedback', 'toggleCorridor', 'reset'].map(id => [id, document.getElementById(id)])
+);
+const choiceButtons = [...document.querySelectorAll('[data-choice]')];
+
+function showCorridor(visible) {
+  el.corridor.toggleAttribute('hidden', !visible);
+  el.toggleCorridor.textContent = visible ? 'Hide the corridor' : 'Show the corridor';
+}
+
+function showChoice(chosenButton) {
+  choiceButtons.forEach(button => button.classList.toggle('chosen', button === chosenButton));
+  const isRevealed = Boolean(chosenButton);
+  el.rulers.toggleAttribute('hidden', !isRevealed);
+  el.reveal.hidden = !isRevealed;
+  showCorridor(true);
+  if (isRevealed) el.feedback.textContent = FEEDBACK[chosenButton.dataset.choice];
+}
+
+choiceButtons.forEach(button => button.addEventListener('click', () => showChoice(button)));
+el.toggleCorridor.addEventListener('click', () => showCorridor(el.corridor.hasAttribute('hidden')));
+el.reset.addEventListener('click', () => showChoice());
+</script>
+</body>
+</html>
