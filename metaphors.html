@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snakes and jails</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f4ef;
+    --text: #22201c;
+    --muted: #6f6a60;
+    --card: #ffffff;
+    --border: #d9d4c8;
+    --accent: #b4521e;
+    --bad: #c62828;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1a18;
+      --text: #ece8df;
+      --muted: #a09a8d;
+      --card: #262421;
+      --border: #3d3a34;
+      --accent: #f0935c;
+      --bad: #ef7f7f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 system-ui, sans-serif;
+  }
+  main { max-width: 560px; margin: 0 auto; }
+  .back { display: inline-block; margin-bottom: 12px; color: var(--accent); text-decoration: none; }
+  .back:hover, .back:focus-visible { text-decoration: underline; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  .stage {
+    height: 140px;
+    margin: 20px 0 16px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font: 600 clamp(1.4rem, 7vw, 2rem) system-ui, sans-serif;
+  }
+  .stage.wrong { border-color: var(--bad); }
+  .buttons { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .buttons button { width: 12em; padding: 14px 8px; }
+  button {
+    font: inherit;
+    color: inherit;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 18px;
+    cursor: pointer;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0 16px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; font-size: 0.85rem; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">&larr; All exercises</a>
+  <h1>Snakes and jails</h1>
+  <p class="muted">From <em>Thinking, Fast and Slow</em>, chapter 1 &ndash; another conflict between what you
+     intend to compute and what your mind computes anyway.</p>
+  <p id="instruction">You will see 24 short sentences. For each, answer as fast as you can whether it is
+     <strong>literally</strong> true or not. Use the buttons, or the keys <kbd>T</kbd> (true) and
+     <kbd>F</kbd> (false).</p>
+
+  <div id="stage" class="stage"></div>
+  <div id="answers" class="buttons" hidden>
+    <button data-value="true">Literally true</button>
+    <button data-value="false">Literally false</button>
+  </div>
+  <button id="start" class="primary">Start</button>
+
+  <div id="results" hidden>
+    <table>
+      <thead><tr><th>Sentences</th><th>Average time</th><th>Errors</th></tr></thead>
+      <tbody id="resultRows"></tbody>
+    </table>
+    <p>Look at three of the sentences again:</p>
+    <p><em>Some roads are snakes. &nbsp;Some jobs are snakes. &nbsp;Some jobs are jails.</em></p>
+    <p>All three are literally false. But the second is more obviously false than the other two, and in
+       the experiment people were clearly slower to reject the other two. The reason: the difficult
+       sentences can be <strong>metaphorically true</strong>.</p>
+    <p>The intention to perform one computation (is it literally true?) evoked another (does it make
+       sense?). The correct answer prevailed in the conflict, but the conflict with the irrelevant
+       answer disrupted performance. If your metaphor row is slower, or has more errors, than the
+       nonsense row, you have just seen it.</p>
+    <p class="muted">Glucksberg, Gildea &amp; Bookin (1982), On understanding nonliteral speech: Can people
+       ignore metaphors? <em>Journal of Verbal Learning and Verbal Behavior</em> 21.</p>
+  </div>
+</main>
+
+<script>
+const GAP_MS = 500;
+// All sentences share the "Some X are Y" frame; the false ones reuse the same subjects, so only
+// whether they make sense as a metaphor differs.
+const KINDS = [
+  { name: 'Literally true', correct: 'true', sentences: [
+    'birds robins', 'fruits apples', 'animals dogs', 'trees oaks',
+    'flowers roses', 'vehicles trucks', 'tools hammers', 'insects ants'] },
+  { name: 'Nonsense (false)', correct: 'false', sentences: [
+    'jobs snakes', 'lawyers iceboxes', 'surgeons zoos', 'marriages sponges',
+    'roads butchers', 'hearts sharks', 'minds butchers', 'offices stones'] },
+  { name: 'Metaphor (false)', correct: 'false', sentences: [
+    'jobs jails', 'lawyers sharks', 'surgeons butchers', 'marriages iceboxes',
+    'roads snakes', 'hearts stones', 'minds sponges', 'offices zoos'] },
+];
+const KEYS = { t: 'true', f: 'false' };
+
+const el = Object.fromEntries(
+  ['instruction', 'stage', 'answers', 'start', 'results', 'resultRows'].map(id => [id, document.getElementById(id)])
+);
+
+let trials = [];
+let trialIndex = 0;
+// Set while a sentence is on screen and an answer is awaited.
+let shownAt;
+let outcomes = [];
+const introHtml = el.instruction.innerHTML;
+
+function shuffled(values) {
+  const result = [...values];
+  for (let last = result.length - 1; last > 0; last -= 1) {
+    const other = Math.floor(Math.random() * (last + 1));
+    [result[last], result[other]] = [result[other], result[last]];
+  }
+  return result;
+}
+
+function showTrial() {
+  const [subject, predicate] = trials[trialIndex].sentence.split(' ');
+  el.stage.className = 'stage';
+  el.stage.textContent = `Some ${subject} are ${predicate}.`;
+  shownAt = performance.now();
+}
+
+function start() {
+  trials = shuffled(KINDS.flatMap((kind, kindIndex) =>
+    kind.sentences.map(sentence => ({ sentence, kindIndex, correct: kind.correct }))));
+  trialIndex = 0;
+  outcomes = [];
+  el.instruction.innerHTML = introHtml;
+  el.answers.hidden = false;
+  el.start.hidden = true;
+  el.results.hidden = true;
+  setTimeout(showTrial, GAP_MS);
+}
+
+function answer(value) {
+  if (shownAt === undefined) return;
+  const { kindIndex, correct } = trials[trialIndex];
+  const wasCorrect = value === correct;
+  outcomes.push({ kindIndex, wasCorrect, ms: performance.now() - shownAt });
+  shownAt = undefined;
+  el.stage.textContent = '';
+  el.stage.classList.toggle('wrong', !wasCorrect);
+  trialIndex += 1;
+  setTimeout(trialIndex < trials.length ? showTrial : finish, GAP_MS);
+}
+
+function finish() {
+  el.stage.className = 'stage';
+  el.answers.hidden = true;
+  el.start.hidden = false;
+  el.start.textContent = 'Try again';
+  el.instruction.textContent = 'Done. Compare the nonsense and the metaphor rows.';
+  el.resultRows.replaceChildren(...KINDS.map((kind, kindIndex) => {
+    const kindOutcomes = outcomes.filter(outcome => outcome.kindIndex === kindIndex);
+    const times = kindOutcomes.filter(outcome => outcome.wasCorrect).map(outcome => outcome.ms);
+    const average = times.length ? `${Math.round(times.reduce((sum, ms) => sum + ms, 0) / times.length)} ms` : '–';
+    const errors = kindOutcomes.length - times.length;
+    const row = document.createElement('tr');
+    row.append(...[kind.name, average, errors].map(text => {
+      const cell = document.createElement('td');
+      cell.textContent = text;
+      return cell;
+    }));
+    return row;
+  }));
+  el.results.hidden = false;
+}
+
+el.start.addEventListener('click', start);
+el.answers.querySelectorAll('button').forEach(button =>
+  button.addEventListener('pointerdown', () => answer(button.dataset.value)));
+document.addEventListener('keydown', event => {
+  const value = KEYS[event.key.toLowerCase()];
+  if (!value || shownAt === undefined) return;
+  event.preventDefault();
+  answer(value);
+});
+</script>
+</body>
+</html>
