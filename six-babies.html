@@ -105,9 +105,18 @@
        only 2 in 64, about 3%. Run the hospital for a few months of six-baby mornings and it will happen; then someone
        will look for a reason.</p>
 
+    <h2>And if the first five were girls?</h2>
+    <p>Then the chance that the sixth is a girl is still one half:</p>
+    <p class="formula">P(6th G | first 5 G) = P(GGGGGG) / P(GGGGG?) = (1/64) / (1/32) = &frac12;</p>
+    <p>Six girls in a row is rare (1 in 64), but almost all of that rarity is used up by the first five
+       (1 in 32). Once they have happened, the last baby is the usual 50/50. Expecting a boy because one is
+       &ldquo;due&rdquo; is the <strong>gambler's fallacy</strong> &ndash; the same belief in a self-correcting
+       chance that makes six girls look suspicious.</p>
+
     <h2>Run the hospital</h2>
     <p>Simulate 6,400 groups of six births and count how often each sequence appears. Each should turn up about
-       100 times (6,400 / 64).</p>
+       100 times (6,400 / 64). The last row picks the mornings that started with five girls and shows what the
+       sixth baby was.</p>
     <button id="simulate">Simulate 6,400 &times; six births</button>
     <table id="simTable" hidden>
       <thead><tr><th>Sequence</th><th>Times seen</th></tr></thead>
@@ -168,14 +177,17 @@ const randomBirths = () => Array.from({ length: 6 }, () => (Math.random() < 0.5 
 function simulate() {
   const seen = Object.fromEntries(SEQUENCES.map(sequence => [sequence, 0]));
   let mixed = 0;
+  const afterFiveGirls = { G: 0, B: 0 };
   for (let run = 0; run < RUNS; run += 1) {
     const births = randomBirths();
     if (births in seen) seen[births] += 1;
     if ([...births].filter(baby => baby === 'G').length === 3) mixed += 1;
+    if (births.startsWith('GGGGG')) afterFiveGirls[births[5]] += 1;
   }
   el.simRows.replaceChildren(
     ...SEQUENCES.map(sequence => row([sequence, String(seen[sequence])])),
     row(['3 girls + 3 boys, any order', String(mixed)]),
+    row(['First five girls: 6th was G / B', `${afterFiveGirls.G} / ${afterFiveGirls.B}`]),
   );
   el.simRows.querySelectorAll('tr td:first-child').forEach((cell, index) => {
     if (index < SEQUENCES.length) cell.className = 'mono';
