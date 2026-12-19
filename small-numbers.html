@@ -67,7 +67,12 @@
   th:first-child, td:first-child { text-align: left; }
   th { color: var(--muted); font-weight: 500; font-size: 0.8rem; vertical-align: bottom; }
   td.you { color: var(--accent); font-weight: 600; }
-  .formula { font-family: ui-monospace, monospace; font-size: 0.9rem; }
+  .formula { font-family: ui-monospace, monospace; font-size: 0.85rem; overflow-x: auto; }
+  .calc label { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 6px 0; }
+  .calc input { width: 9em; font: inherit; padding: 4px 6px; color: inherit; background: var(--card);
+    border: 1px solid var(--border); border-radius: 6px; text-align: right; }
+  .calc-output { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+    line-height: 1.7; margin-bottom: 12px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -114,12 +119,39 @@
        sample as if it were as reliable as a large one. Their advice was to regard statistical intuitions with
        proper suspicion and <em>replace impression formation by computation whenever possible</em>.</p>
 
-    <h2>The computation</h2>
-    <p>The margin of error (95%) of a poll showing a share <em>p</em> among <em>n</em> people is about</p>
+    <h2>The population</h2>
+    <p>The polls sample from about <strong>58 million</strong> Americans aged 65 or older (US Census, 2022). Even the
+       3,000-person poll asks only one senior in 19,000. That is enough, because the reliability of a poll depends on
+       how many people are asked, hardly at all on how many there are. The population only matters when the poll
+       covers a sizeable part of it (the finite population correction below): for 58 million it is 0.99997.</p>
+
+    <h2>The calculation, step by step</h2>
+    <p>Take the smallest poll: 6 of 10 seniors said yes.</p>
+    <p><strong>1. Could it be luck?</strong> Suppose seniors are really split 50/50. Then each answer is a coin flip,
+       and the chance of 6 or more yes out of 10 is</p>
+    <p class="formula">[C(10,6) + C(10,7) + C(10,8) + C(10,9) + C(10,10)] / 2<sup>10</sup><br>
+       = (210 + 120 + 45 + 10 + 1) / 1024 = 386 / 1024 = 37.7%</p>
+    <p>More than one poll in three would look like this even if seniors were evenly split.</p>
+    <p><strong>2. How sure can we be that most support him?</strong> Start with no opinion (every share from 0% to
+       100% equally likely) and update with the 6 yes and 4 no (Bayes' rule). The chance that the true share is above
+       50% then works out to</p>
+    <p class="formula">[C(11,0) + C(11,1) + &hellip; + C(11,6)] / 2<sup>11</sup> = 1486 / 2048 = 72.6%</p>
+    <p>The same sums with 3,000 people (1,800 yes) give a chance of luck below one in a billion and a certainty above
+       99.9999%. The table above uses these exact sums.</p>
+    <p><strong>3. Margin of error.</strong> 95% of polls land within</p>
     <p class="formula">1.96 &times; &radic;(p(1&minus;p) / n) &nbsp;&asymp;&nbsp; 1 / &radic;n</p>
-    <p>So 100 times more people give only a 10 times smaller error. The other columns are exact: the chance that
-       most seniors support him, given what the poll found (assuming no prior opinion), and how often polls of that
-       size would show 60% or more by pure luck if exactly half supported him.</p>
+    <p>of the true share &ndash; so 100 times more people give only a 10 times smaller error.</p>
+
+    <h2>Try your own poll</h2>
+    <p class="calc">
+      <label>Seniors in the population <input id="calcPopulation" type="number" min="1" value="58000000"></label>
+      <label>People asked <input id="calcSample" type="number" min="1" value="300"></label>
+      <label>Share in favour (%) <input id="calcShare" type="number" min="1" max="99" value="60"></label>
+    </p>
+    <div id="calcOutput" class="formula calc-output"></div>
+    <p class="muted" style="font-size:0.85rem">The calculator uses the normal approximation (with the finite population
+       correction <em>f</em>), so for very small polls it differs a little from the exact sums above.</p>
+
     <p class="muted">All of this covers only the luck of the draw. It says nothing about the <em>telephone</em>:
        which seniors answer the phone and agree to talk is a bias no sample size will fix.</p>
     <button id="again">Try again</button>
@@ -132,7 +164,8 @@ const SHARE = 0.6;
 const CONFIDENCE_CHOICES = [50, 60, 70, 80, 90, 95, 99];
 
 const el = Object.fromEntries(
-  ['intro', 'start', 'poll', 'progress', 'sampleSize', 'scale', 'results', 'resultRows', 'verdict', 'again']
+  ['intro', 'start', 'poll', 'progress', 'sampleSize', 'scale', 'results', 'resultRows', 'verdict', 'again',
+   'calcPopulation', 'calcSample', 'calcShare', 'calcOutput']
     .map(id => [id, document.getElementById(id)])
 );
 
@@ -221,6 +254,45 @@ function showResults(answers) {
         ? ' And the 10-person poll – the weakest evidence – did not get your lowest confidence.' : '');
   window.scrollTo(0, 0);
 }
+
+// Standard normal CDF (Abramowitz & Stegun 7.1.26, error below 1e-7).
+function normalCdf(z) {
+  const t = 1 / (1 + 0.3275911 * Math.abs(z) / Math.SQRT2);
+  const erf = 1 - t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))))
+    * Math.exp(-z * z / 2);
+  return z >= 0 ? (1 + erf) / 2 : (1 - erf) / 2;
+}
+
+const round = (value, digits) => Number(value.toFixed(digits));
+
+function updateCalculator() {
+  const population = Number(el.calcPopulation.value);
+  const sample = Number(el.calcSample.value);
+  const share = Number(el.calcShare.value) / 100;
+  if (!(population >= sample && sample >= 1 && share > 0 && share < 1)) {
+    el.calcOutput.textContent = 'Enter a population at least as large as the poll, and a share between 1 and 99%.';
+    return;
+  }
+  const yes = Math.round(share * sample);
+  const correction = population > 1 ? Math.sqrt((population - sample) / (population - 1)) : 0;
+  const error = Math.sqrt((share * (1 - share)) / sample) * correction;
+  const nullError = (0.5 / Math.sqrt(sample)) * correction;
+  const zMost = error > 0 ? (share - 0.5) / error : Infinity;
+  const zLuck = nullError > 0 ? ((yes - 0.5) / sample - 0.5) / nullError : Infinity;
+  el.calcOutput.innerHTML = [
+    `asked ${sample.toLocaleString('en-US')} of ${population.toLocaleString('en-US')} = ${sample / population < 0.01
+      ? `1 in ${Math.round(population / sample).toLocaleString('en-US')}` : formatPercent(sample / population)}` +
+      `, ${yes.toLocaleString('en-US')} said yes`,
+    `f = √((N−n)/(N−1)) = ${round(correction, 5)}`,
+    `SE = √(p(1−p)/n) × f = √(${share}×${round(1 - share, 2)}/${sample}) × f = ${round(error, 4)}`,
+    `margin of error = 1.96 × SE = <strong>±${round(196 * error, 1)}%</strong>`,
+    `most support him ≈ Φ((p−0.5)/SE) = Φ(${round(zMost, 2)}) = <strong>${formatPercent(normalCdf(zMost))}</strong>`,
+    `if really 50/50, a poll this high ≈ 1 − Φ(${round(zLuck, 2)}) = <strong>${formatPercent(1 - normalCdf(zLuck))}</strong>`,
+  ].join('<br>');
+}
+
+[el.calcPopulation, el.calcSample, el.calcShare].forEach(input => input.addEventListener('input', updateCalculator));
+updateCalculator();
 
 el.start.addEventListener('click', run);
 el.again.addEventListener('click', run);
