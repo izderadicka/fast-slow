@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Six babies</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f4ef;
+    --text: #22201c;
+    --muted: #6f6a60;
+    --card: #ffffff;
+    --border: #d9d4c8;
+    --accent: #b4521e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1a18;
+      --text: #ece8df;
+      --muted: #a09a8d;
+      --card: #262421;
+      --border: #3d3a34;
+      --accent: #f0935c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 system-ui, sans-serif;
+  }
+  main { max-width: 560px; margin: 0 auto; }
+  .back { display: inline-block; margin-bottom: 12px; color: var(--accent); text-decoration: none; }
+  .back:hover, .back:focus-visible { text-decoration: underline; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  h2 { margin: 24px 0 8px; font-size: 1.15rem; }
+  .sequences { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 20px 0 16px; }
+  .sequences button { width: 14em; padding: 12px 8px; font: 600 1.4rem ui-monospace, monospace; letter-spacing: 0.25em; }
+  .sequences button.equal { font: inherit; letter-spacing: normal; }
+  button {
+    font: inherit;
+    color: inherit;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 18px;
+    cursor: pointer;
+  }
+  button.chosen { border-color: var(--accent); color: var(--accent); }
+  button:disabled { cursor: default; }
+  .mono { font-family: ui-monospace, monospace; }
+  .formula { font-family: ui-monospace, monospace; font-size: 0.9rem; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 5px 4px; border-bottom: 1px solid var(--border); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; font-size: 0.85rem; }
+  .bar { display: inline-block; height: 0.8em; background: var(--accent); border-radius: 2px; vertical-align: middle; }
+  td.bar-cell { width: 35%; text-align: left; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">&larr; All exercises</a>
+  <h1>Six babies</h1>
+  <p class="muted">From <em>Thinking, Fast and Slow</em>, chapter 10 &ndash; we look for causes and patterns even in
+     truly random events.</p>
+  <p>Six babies are born, one after another, at a hospital. Each baby's sex is a matter of chance: the babies born
+     in the last few hours have no effect whatsoever on the next one. B = boy, G = girl.</p>
+  <p><strong>Which sequence is the most likely?</strong></p>
+
+  <div class="sequences">
+    <button data-choice="BBBGGG">BBBGGG</button>
+    <button data-choice="GGGGGG">GGGGGG</button>
+    <button data-choice="BGBBGB">BGBBGB</button>
+    <button data-choice="equal" class="equal">All equally likely</button>
+  </div>
+
+  <section id="reveal" hidden>
+    <p id="feedback"></p>
+    <p>Because the births are independent and a boy or a girl are (approximately) equally likely, <strong>any</strong>
+       particular sequence of six births is as likely as any other:</p>
+    <p class="formula">&frac12; &times; &frac12; &times; &frac12; &times; &frac12; &times; &frac12; &times; &frac12;
+       = (&frac12;)<sup>6</sup> = 1/64 &asymp; 1.6%</p>
+    <p>Six girls in a row has exactly this probability, 1 in 64 &ndash; and so does <span class="mono">BGBBGB</span>, and
+       so does <span class="mono">BBBGGG</span>. The next baby knows nothing about the previous ones.</p>
+
+    <h2>Why BGBBGB still feels more likely</h2>
+    <p>Intuition does not judge the exact sequence. It judges what kind of sequence it is: <em>six girls</em> is
+       a striking pattern, <em>BGBBGB</em> is just &ldquo;a mixed bunch&rdquo;. And mixed bunches are common, because
+       there are many of them:</p>
+    <table>
+      <thead><tr><th>Girls among six</th><th>Sequences</th><th>Probability</th><th></th></tr></thead>
+      <tbody id="countRows"></tbody>
+    </table>
+    <p>&ldquo;Six girls&rdquo; is a single sequence. &ldquo;Three girls and three boys in some order&rdquo; covers 20 of
+       the 64, so it happens 20 times as often &ndash; but each of those 20 orders, including the mixed-looking ones, is
+       still 1 in 64. <span class="mono">BGBBGB</span> (two girls) is one of 15 such orders.</p>
+    <p>Even a whole family of &ldquo;regular-looking&rdquo; outcomes &ndash; all six the same sex, either way &ndash; is
+       only 2 in 64, about 3%. Run the hospital for a few months of six-baby mornings and it will happen; then someone
+       will look for a reason.</p>
+
+    <h2>Run the hospital</h2>
+    <p>Simulate 6,400 groups of six births and count how often each sequence appears. Each should turn up about
+       100 times (6,400 / 64).</p>
+    <button id="simulate">Simulate 6,400 &times; six births</button>
+    <table id="simTable" hidden>
+      <thead><tr><th>Sequence</th><th>Times seen</th></tr></thead>
+      <tbody id="simRows"></tbody>
+    </table>
+
+    <h2>Pattern seekers</h2>
+    <p>We are pattern seekers, believers in a coherent world, in which regularities (such as a sequence of six girls)
+       appear not by accident but as a result of mechanical causality or of someone's intention. We do not expect to
+       see regularity produced by a random process, and when we detect what appears to be a rule, we quickly reject
+       the idea that the process is truly random.</p>
+    <p class="muted">In reality slightly more boys are born (about 51%), which makes six girls 1.3% and BGBBGB 1.6%
+       &ndash; a tiny difference, nothing like the gap intuition suggests.</p>
+  </section>
+</main>
+
+<script>
+const SEQUENCES = ['BBBGGG', 'GGGGGG', 'BGBBGB'];
+const RUNS = 6400;
+const FEEDBACK = {
+  BBBGGG: 'Not more likely than the others – see below.',
+  GGGGGG: 'Not more likely than the others – and most people pick it as the least likely.',
+  BGBBGB: 'That is the intuitive answer – it is the only one that looks random. It is not more likely.',
+  equal: 'Correct – though it probably did not feel right.',
+};
+
+const el = Object.fromEntries(
+  ['reveal', 'feedback', 'countRows', 'simulate', 'simTable', 'simRows'].map(id => [id, document.getElementById(id)])
+);
+const choiceButtons = [...document.querySelectorAll('[data-choice]')];
+
+const binomial = (n, k) => k === 0 ? 1 : (binomial(n, k - 1) * (n - k + 1)) / k;
+
+function row(cells) {
+  const tr = document.createElement('tr');
+  tr.append(...cells.map(content => {
+    const td = document.createElement('td');
+    td.append(content);
+    return td;
+  }));
+  return tr;
+}
+
+function showCounts() {
+  el.countRows.replaceChildren(...Array.from({ length: 7 }, (_, girls) => {
+    const count = binomial(6, girls);
+    const bar = document.createElement('span');
+    bar.className = 'bar';
+    bar.style.width = `${(count / 20) * 100}%`;
+    const tr = row([String(girls), `${count} of 64`, `${((100 * count) / 64).toFixed(1)}%`, bar]);
+    tr.lastChild.className = 'bar-cell';
+    return tr;
+  }));
+}
+
+const randomBirths = () => Array.from({ length: 6 }, () => (Math.random() < 0.5 ? 'B' : 'G')).join('');
+
+function simulate() {
+  const seen = Object.fromEntries(SEQUENCES.map(sequence => [sequence, 0]));
+  let mixed = 0;
+  for (let run = 0; run < RUNS; run += 1) {
+    const births = randomBirths();
+    if (births in seen) seen[births] += 1;
+    if ([...births].filter(baby => baby === 'G').length === 3) mixed += 1;
+  }
+  el.simRows.replaceChildren(
+    ...SEQUENCES.map(sequence => row([sequence, String(seen[sequence])])),
+    row(['3 girls + 3 boys, any order', String(mixed)]),
+  );
+  el.simRows.querySelectorAll('tr td:first-child').forEach((cell, index) => {
+    if (index < SEQUENCES.length) cell.className = 'mono';
+  });
+  el.simTable.hidden = false;
+  el.simulate.textContent = 'Simulate again';
+}
+
+function choose(chosenButton) {
+  choiceButtons.forEach(button => button.classList.toggle('chosen', button === chosenButton));
+  el.feedback.textContent = FEEDBACK[chosenButton.dataset.choice];
+  el.reveal.hidden = false;
+}
+
+choiceButtons.forEach(button => button.addEventListener('click', () => choose(button)));
+el.simulate.addEventListener('click', simulate);
+showCounts();
+</script>
+</body>
+</html>
