@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seniors and the president</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f4ef;
+    --text: #22201c;
+    --muted: #6f6a60;
+    --card: #ffffff;
+    --border: #d9d4c8;
+    --accent: #b4521e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1a18;
+      --text: #ece8df;
+      --muted: #a09a8d;
+      --card: #262421;
+      --border: #3d3a34;
+      --accent: #f0935c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 system-ui, sans-serif;
+  }
+  main { max-width: 560px; margin: 0 auto; }
+  .back { display: inline-block; margin-bottom: 12px; color: var(--accent); text-decoration: none; }
+  .back:hover, .back:focus-visible { text-decoration: underline; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  h2 { margin: 24px 0 8px; font-size: 1.15rem; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  .card {
+    margin: 20px 0 12px;
+    padding: 24px 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    text-align: center;
+    font-size: 1.25rem;
+  }
+  .question { text-align: center; }
+  .scale { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0 4px; }
+  .scale button { min-width: 3.6em; padding: 8px 6px; }
+  button {
+    font: inherit;
+    color: inherit;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 18px;
+    cursor: pointer;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+  th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; font-size: 0.8rem; vertical-align: bottom; }
+  td.you { color: var(--accent); font-weight: 600; }
+  .formula { font-family: ui-monospace, monospace; font-size: 0.9rem; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">&larr; All exercises</a>
+  <h1>Seniors and the president</h1>
+  <p class="muted">From <em>Thinking, Fast and Slow</em>, chapter 10 &ndash; the law of small numbers, and a bias
+     of confidence over doubt.</p>
+
+  <section id="intro">
+    <p>You will read five news items about polls, one at a time. For each, say how sure you are that
+       <strong>most seniors</strong> (more than half of all of them, not just those asked) really support the
+       president. Don't calculate &ndash; go with your impression.</p>
+    <button id="start" class="primary">Start</button>
+  </section>
+
+  <section id="poll" hidden>
+    <p id="progress" class="muted"></p>
+    <div class="card">In a telephone poll of <strong id="sampleSize"></strong> seniors, 60% support the president.</div>
+    <div class="question">
+      <p>How sure are you that most seniors support the president?</p>
+      <div id="scale" class="scale"></div>
+      <p class="muted" style="font-size:0.85rem">50% = no idea, a coin flip &nbsp;&middot;&nbsp; 99% = practically certain</p>
+    </div>
+  </section>
+
+  <section id="results" hidden>
+    <h2>You versus the math</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Poll of</th><th>You were sure</th><th>Math: most support him</th><th>Margin of error</th>
+          <th>If really 50/50: chance of a 60%+ poll</th>
+        </tr></thead>
+        <tbody id="resultRows"></tbody>
+      </table>
+    </div>
+    <p id="verdict"></p>
+    <p>Most people read every item as the same story &ndash; <em>elderly support president</em> &ndash; and the
+       number of people asked barely registers. Yet 60% of 10 people is weak evidence: if seniors were really split
+       50/50, more than a third of such polls would still show 60% or more. 60% of 3,000 people is overwhelming.</p>
+    <p>Kahneman and Tversky called this belief in the <strong>law of small numbers</strong>: intuition treats a small
+       sample as if it were as reliable as a large one. Their advice was to regard statistical intuitions with
+       proper suspicion and <em>replace impression formation by computation whenever possible</em>.</p>
+
+    <h2>The computation</h2>
+    <p>The margin of error (95%) of a poll showing a share <em>p</em> among <em>n</em> people is about</p>
+    <p class="formula">1.96 &times; &radic;(p(1&minus;p) / n) &nbsp;&asymp;&nbsp; 1 / &radic;n</p>
+    <p>So 100 times more people give only a 10 times smaller error. The other columns are exact: the chance that
+       most seniors support him, given what the poll found (assuming no prior opinion), and how often polls of that
+       size would show 60% or more by pure luck if exactly half supported him.</p>
+    <p class="muted">All of this covers only the luck of the draw. It says nothing about the <em>telephone</em>:
+       which seniors answer the phone and agree to talk is a bias no sample size will fix.</p>
+    <button id="again">Try again</button>
+  </section>
+</main>
+
+<script>
+const SAMPLE_SIZES = [10, 40, 150, 300, 3000];
+const SHARE = 0.6;
+const CONFIDENCE_CHOICES = [50, 60, 70, 80, 90, 95, 99];
+
+const el = Object.fromEntries(
+  ['intro', 'start', 'poll', 'progress', 'sampleSize', 'scale', 'results', 'resultRows', 'verdict', 'again']
+    .map(id => [id, document.getElementById(id)])
+);
+
+function shuffled(values) {
+  const result = [...values];
+  for (let last = result.length - 1; last > 0; last -= 1) {
+    const other = Math.floor(Math.random() * (last + 1));
+    [result[last], result[other]] = [result[other], result[last]];
+  }
+  return result;
+}
+
+// P(X <= k) for X ~ Binomial(n, 1/2), summed in log space so n = 3000 does not overflow.
+function binomialHalfCdf(n, k) {
+  let logTerm = -n * Math.LN2; // log P(X = 0)
+  let total = 0;
+  for (let j = 0; j <= k; j += 1) {
+    total += Math.exp(logTerm);
+    logTerm += Math.log((n - j) / (j + 1));
+  }
+  return Math.min(total, 1);
+}
+
+function pollMath(n) {
+  const supporters = Math.round(SHARE * n);
+  return {
+    // With a flat prior the true share is Beta(k+1, n-k+1); P(share > 1/2) = P(Bin(n+1, 1/2) <= k).
+    mostSupport: binomialHalfCdf(n + 1, supporters),
+    margin: 1.96 * Math.sqrt((SHARE * (1 - SHARE)) / n),
+    luckyPoll: 1 - binomialHalfCdf(n, supporters - 1),
+  };
+}
+
+function formatPercent(value) {
+  if (value > 0.999) return '>99.9%';
+  if (value < 0.001) return '<0.1%';
+  return `${(100 * value).toFixed(value < 0.1 || value > 0.9 ? 1 : 0)}%`;
+}
+
+function askConfidence() {
+  return new Promise(resolve => {
+    el.scale.replaceChildren(...CONFIDENCE_CHOICES.map(value => {
+      const button = document.createElement('button');
+      button.textContent = `${value}%`;
+      button.addEventListener('click', () => resolve(value));
+      return button;
+    }));
+  });
+}
+
+async function run() {
+  el.intro.hidden = true;
+  el.results.hidden = true;
+  el.poll.hidden = false;
+  const answers = {};
+  for (const [index, n] of shuffled(SAMPLE_SIZES).entries()) {
+    el.progress.textContent = `News item ${index + 1} of ${SAMPLE_SIZES.length}`;
+    el.sampleSize.textContent = n.toLocaleString('en-US');
+    answers[n] = await askConfidence();
+  }
+  showResults(answers);
+}
+
+function showResults(answers) {
+  el.poll.hidden = true;
+  el.results.hidden = false;
+  el.resultRows.replaceChildren(...SAMPLE_SIZES.map(n => {
+    const { mostSupport, margin, luckyPoll } = pollMath(n);
+    const row = document.createElement('tr');
+    row.append(...[n.toLocaleString('en-US'), `${answers[n]}%`, formatPercent(mostSupport),
+      `±${(100 * margin).toFixed(1)}%`, formatPercent(luckyPoll)].map((text, column) => {
+      const cell = document.createElement('td');
+      cell.textContent = text;
+      if (column === 1) cell.className = 'you';
+      return cell;
+    }));
+    return row;
+  }));
+  const yourSpread = Math.max(...Object.values(answers)) - Math.min(...Object.values(answers));
+  const smallest = pollMath(SAMPLE_SIZES[0]).mostSupport;
+  const mathSpread = Math.round(100 * (1 - smallest));
+  el.verdict.textContent = yourSpread === 0
+    ? `You gave every poll the same confidence. The math moves by about ${mathSpread} points between the smallest and the largest poll.`
+    : `Your confidence moved by ${yourSpread} points between the polls; the math moves by about ${mathSpread}.` +
+      (answers[SAMPLE_SIZES[0]] > Math.min(...Object.values(answers))
+        ? ' And the 10-person poll – the weakest evidence – did not get your lowest confidence.' : '');
+  window.scrollTo(0, 0);
+}
+
+el.start.addEventListener('click', run);
+el.again.addEventListener('click', run);
+</script>
+</body>
+</html>
