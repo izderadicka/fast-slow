@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Words from letters</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f4ef;
+    --text: #22201c;
+    --muted: #6f6a60;
+    --card: #ffffff;
+    --border: #d9d4c8;
+    --accent: #b4521e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1a18;
+      --text: #ece8df;
+      --muted: #a09a8d;
+      --card: #262421;
+      --border: #3d3a34;
+      --accent: #f0935c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 system-ui, sans-serif;
+  }
+  main { max-width: 560px; margin: 0 auto; }
+  .back { display: inline-block; margin-bottom: 12px; color: var(--accent); text-decoration: none; }
+  .back:hover, .back:focus-visible { text-decoration: underline; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  h2 { margin: 24px 0 8px; font-size: 1.15rem; }
+  .sets { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 20px 0 16px; }
+  .sets button, .letters { font: 600 1.5rem ui-monospace, monospace; letter-spacing: 0.2em; }
+  .sets button { width: 13em; padding: 12px 8px; }
+  .sets button.plain { font: inherit; letter-spacing: normal; }
+  .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 16px; }
+  button {
+    font: inherit;
+    color: inherit;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 18px;
+    cursor: pointer;
+  }
+  button.chosen { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; font-size: 0.85rem; }
+  td.letters { font-size: 1rem; }
+  details { margin-bottom: 12px; }
+  summary { cursor: pointer; color: var(--accent); }
+  .wordlist { font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">&larr; All exercises</a>
+  <h1>Words from letters</h1>
+  <p class="muted">From <em>Thinking, Fast and Slow</em>, chapter 12 &ndash; the science of availability.</p>
+  <p>Think of the English words (three letters or more) you could build from each set of letters, using each letter
+     at most once. Don't actually list them &ndash; answer right away.</p>
+  <p><strong>Which set offers more words?</strong></p>
+
+  <div class="sets">
+    <button data-set="hard">XUZONLCJM</button>
+    <button data-set="easy">TAPCERHOB</button>
+    <button data-set="same" class="plain">About the same</button>
+  </div>
+
+  <section id="factorStep" hidden>
+    <p><strong>Roughly how many times more?</strong></p>
+    <div class="choices">
+      <button data-factor="2">2&times;</button>
+      <button data-factor="5">5&times;</button>
+      <button data-factor="10">10&times;</button>
+      <button data-factor="20">20&times;</button>
+      <button data-factor="50">50&times; or more</button>
+    </div>
+  </section>
+
+  <section id="reveal" hidden>
+    <h2>The count</h2>
+    <p id="feedback"></p>
+    <table>
+      <thead><tr><th>Letters</th><th>All dictionary words</th><th>Everyday words</th></tr></thead>
+      <tbody>
+        <tr><td class="letters">XUZONLCJM</td><td>21</td><td>4</td></tr>
+        <tr><td class="letters">TAPCERHOB</td><td>361</td><td>123</td></tr>
+      </tbody>
+    </table>
+    <p>TAPCERHOB gives about <strong>17 times</strong> as many words.</p>
+    <details>
+      <summary>All 21 words from XUZONLCJM</summary>
+      <p class="wordlist">column, junco, locum, clon, culm, muon, unco, col, con, cox, coz, cum, jun, lox, lum, lux, moc, mol, mon, mun, nom</p>
+    </details>
+    <details>
+      <summary>Everyday words from TAPCERHOB (123 of 361)</summary>
+      <p class="wordlist">chapter, bother, breach, breath, carpet, hector, preach, abort, actor, batch, bathe, beach, brace, chart, cheap, cheat, cobra, crate, earth, heart, opera, other, patch, peach, porch, probe, reach, react, rehab, teach, torch, trace, ache, arch, bare, bath, bear, beat, beta, beth, boat, bore, both, brat, cape, care, cart, chap, chat, chop, coat, cope, core, crab, crap, crop, each, echo, hart, hate, heap, hear, heat, herb, hero, hope, oath, pace, pact, part, path, poet, port, race, rape, rate, robe, rope, taco, tape, tear, tore, trap, ace, act, ape, are, art, ate, bar, bat, bet, bra, bro, cab, cap, car, cat, cop, ear, eat, era, hat, her, hop, hot, pat, per, pet, pot, pro, rap, rat, rep, rob, rot, tab, tae, tap, tea, the, toe, top</p>
+    </details>
+
+    <h2>None needed</h2>
+    <p>How many words did you have to find before you knew the answer? Probably <strong>none</strong>. You knew almost
+       immediately, without generating any instances, that one set offers far more possibilities than the other.
+       You did not count words; you sensed how easily they would come.</p>
+    <p>That is the <strong>availability heuristic</strong>. Like other heuristics of judgment, it substitutes one
+       question for another: you wish to estimate the size of a category or the frequency of an event, but you report
+       an impression of the ease with which instances come to mind.</p>
+    <p>Here the impression was right. But substitution of questions inevitably produces systematic errors. To find
+       them, list factors other than frequency that make it easy to come up with instances &ndash; each one is a
+       potential source of bias: a dramatic event (a plane crash), a vivid personal experience, something that was in
+       the news last week, something that happened to you rather than to others.</p>
+    <p class="muted">Counted with the public-domain ENABLE word list (no proper names); &ldquo;everyday&rdquo; means among
+       the 10,000 most frequent English words in the OpenSubtitles frequency list.</p>
+  </section>
+</main>
+
+<script>
+const ACTUAL_FACTOR = 17;
+const el = Object.fromEntries(['factorStep', 'reveal', 'feedback'].map(id => [id, document.getElementById(id)]));
+const setButtons = [...document.querySelectorAll('[data-set]')];
+const factorButtons = [...document.querySelectorAll('[data-factor]')];
+
+function mark(buttons, chosen) {
+  buttons.forEach(button => button.classList.toggle('chosen', button === chosen));
+}
+
+function reveal(set, factor) {
+  const verdicts = {
+    easy: `Right – TAPCERHOB. You guessed ${factor}×; the real factor is about ${ACTUAL_FACTOR}×.`,
+    hard: 'Most people see at once that it is the other way round.',
+    same: 'Not even close – see below.',
+  };
+  el.feedback.textContent = verdicts[set];
+  el.reveal.hidden = false;
+}
+
+let chosenSet;
+setButtons.forEach(button => button.addEventListener('click', () => {
+  chosenSet = button.dataset.set;
+  mark(setButtons, button);
+  mark(factorButtons);
+  el.reveal.hidden = true;
+  el.factorStep.hidden = chosenSet === 'same';
+  if (chosenSet === 'same') reveal(chosenSet);
+}));
+factorButtons.forEach(button => button.addEventListener('click', () => {
+  mark(factorButtons, button);
+  reveal(chosenSet, button.dataset.factor);
+}));
+</script>
+</body>
+</html>
