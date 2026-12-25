@@ -45,8 +45,9 @@
   h2 { margin: 24px 0 8px; font-size: 1.15rem; }
   .pair { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 16px 0; }
   .pair button { width: 15em; padding: 14px 8px; font-size: 1.15rem; font-weight: 600; }
-  .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 16px; }
   .center { text-align: center; }
+  input[type=number] { width: 6em; font: inherit; padding: 6px 8px; color: inherit; background: var(--card);
+    border: 1px solid var(--border); border-radius: 6px; text-align: right; }
   button {
     font: inherit;
     color: inherit;
@@ -85,7 +86,9 @@
     <div id="pair" class="pair"></div>
     <div id="ratioStep" hidden>
       <p class="center"><strong>How many times more?</strong></p>
-      <div id="ratios" class="choices"></div>
+      <p class="center"><input id="ratio" type="number" min="1" step="any" inputmode="decimal"> &times;
+        &nbsp;<button id="ratioDone" class="primary" disabled>Next</button></p>
+      <p class="center muted" style="font-size:0.85rem">1 = about equally often</p>
     </div>
   </section>
 
@@ -128,10 +131,9 @@ const PAIRS = [
   { more: 'Diabetes', less: 'All accidents', factor: 4,
     survey: 'Accidents judged 300× more likely' },
 ];
-const RATIOS = [1, 2, 5, 20, 100, 1000];
 
 const el = Object.fromEntries(
-  ['intro', 'start', 'quiz', 'progress', 'pair', 'ratioStep', 'ratios', 'results', 'score', 'resultRows', 'again']
+  ['intro', 'start', 'quiz', 'progress', 'pair', 'ratioStep', 'ratio', 'ratioDone', 'results', 'score', 'resultRows', 'again']
     .map(id => [id, document.getElementById(id)])
 );
 
@@ -167,9 +169,27 @@ async function ask(pair) {
   el.pair.querySelectorAll('button').forEach((button, index) => button.addEventListener('click', () => {
     picked = causes[index];
     el.ratioStep.hidden = false;
+    el.ratio.focus();
   }));
-  const ratio = RATIOS[await buttons(el.ratios, RATIOS.map(r => (r === 1 ? 'About equal' : `${r}×`)))];
+  const ratio = await nextRatio();
   return { ...pair, picked, ratio };
+}
+
+// Resolves with the typed ratio (1 or more) on Next or Enter.
+function nextRatio() {
+  el.ratio.value = '';
+  el.ratioDone.disabled = true;
+  return new Promise(resolve => {
+    const valid = () => Number(el.ratio.value) >= 1;
+    const submit = () => {
+      if (!valid()) return;
+      el.ratio.oninput = el.ratio.onkeydown = el.ratioDone.onclick = null;
+      resolve(Number(el.ratio.value));
+    };
+    el.ratio.oninput = () => (el.ratioDone.disabled = !valid());
+    el.ratio.onkeydown = event => event.key === 'Enter' && submit();
+    el.ratioDone.onclick = submit;
+  });
 }
 
 async function run() {
