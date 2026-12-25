@@ -187,7 +187,9 @@ function nextRatio() {
       resolve(Number(el.ratio.value));
     };
     el.ratio.oninput = () => (el.ratioDone.disabled = !valid());
-    el.ratio.onkeydown = event => event.key === 'Enter' && submit();
+    el.ratio.onkeydown = event => {
+      if (event.key === 'Enter') submit();
+    };
     el.ratioDone.onclick = submit;
   });
 }
