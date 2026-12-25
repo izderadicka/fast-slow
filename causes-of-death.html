@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Causes of death</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f4ef;
+    --text: #22201c;
+    --muted: #6f6a60;
+    --card: #ffffff;
+    --border: #d9d4c8;
+    --accent: #b4521e;
+    --good: #3f8f4f;
+    --bad: #c0463b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1a18;
+      --text: #ece8df;
+      --muted: #a09a8d;
+      --card: #262421;
+      --border: #3d3a34;
+      --accent: #f0935c;
+      --good: #6cc07c;
+      --bad: #ec7a6f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 system-ui, sans-serif;
+  }
+  main { max-width: 560px; margin: 0 auto; }
+  .back { display: inline-block; margin-bottom: 12px; color: var(--accent); text-decoration: none; }
+  .back:hover, .back:focus-visible { text-decoration: underline; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  h2 { margin: 24px 0 8px; font-size: 1.15rem; }
+  .pair { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 16px 0; }
+  .pair button { width: 15em; padding: 14px 8px; font-size: 1.15rem; font-weight: 600; }
+  .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 16px; }
+  .center { text-align: center; }
+  button {
+    font: inherit;
+    color: inherit;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+  button.chosen { border-color: var(--accent); color: var(--accent); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 0.9rem; }
+  th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 0.8rem; }
+  .hit { color: var(--good); }
+  .miss { color: var(--bad); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">&larr; All exercises</a>
+  <h1>Causes of death</h1>
+  <p class="muted">From <em>Thinking, Fast and Slow</em>, chapter 13 &ndash; availability, emotion and risk.</p>
+
+  <section id="intro">
+    <p>You will see five pairs of causes of death. For each pair, say which one kills more people in the United States,
+       and roughly how many times more.</p>
+    <button id="start" class="primary">Start</button>
+  </section>
+
+  <section id="quiz" hidden>
+    <p id="progress" class="muted"></p>
+    <p class="center"><strong>Which causes more deaths?</strong></p>
+    <div id="pair" class="pair"></div>
+    <div id="ratioStep" hidden>
+      <p class="center"><strong>How many times more?</strong></p>
+      <div id="ratios" class="choices"></div>
+    </div>
+  </section>
+
+  <section id="results" hidden>
+    <h2>You, the survey and the statistics</h2>
+    <p id="score"></p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Pair</th><th>You said</th><th>Actually</th><th>The survey said</th></tr></thead>
+        <tbody id="resultRows"></tbody>
+      </table>
+    </div>
+    <p>In the survey by Slovic, Lichtenstein and Fischhoff, people compared causes of death and estimated the ratios.
+       The judgments were compared with the health statistics of the time, and they were warped in one direction:
+       dramatic, rare, much-reported deaths were overestimated, quiet common ones underestimated.</p>
+    <p>The lesson is clear: estimates of causes of death are warped by media coverage. The coverage is itself biased
+       toward novelty and poignancy &ndash; and the media do not just shape what the public is interested in, they are
+       also shaped by it. Unusual events (such as botulism) attract disproportionate attention and are consequently
+       perceived as less unusual than they really are.</p>
+    <p>The world in our heads is not a precise replica of reality; our expectations about the frequency of events are
+       distorted by the prevalence and emotional intensity of the messages to which we are exposed.</p>
+    <p class="muted">&ldquo;Actually&rdquo; is the US statistics of the survey's time (1970s), as reported in the book.
+       Some have changed since: with drug overdoses counted as accidents, accidental deaths in the US now outnumber
+       strokes. The others still point the same way.</p>
+    <button id="again">Try again</button>
+  </section>
+</main>
+
+<script>
+// "more" kills `factor` times as many people as "less". `survey` is what respondents believed.
+const PAIRS = [
+  { more: 'Stroke', less: 'All accidents', factor: 2,
+    survey: '80% judged accidents more likely' },
+  { more: 'Asthma', less: 'Tornado', factor: 20,
+    survey: 'Tornadoes judged the more frequent killer' },
+  { more: 'Lightning', less: 'Botulism', factor: 52,
+    survey: 'Botulism judged more likely' },
+  { more: 'All diseases', less: 'All accidents', factor: 18,
+    survey: 'About equally likely' },
+  { more: 'Diabetes', less: 'All accidents', factor: 4,
+    survey: 'Accidents judged 300× more likely' },
+];
+const RATIOS = [1, 2, 5, 20, 100, 1000];
+
+const el = Object.fromEntries(
+  ['intro', 'start', 'quiz', 'progress', 'pair', 'ratioStep', 'ratios', 'results', 'score', 'resultRows', 'again']
+    .map(id => [id, document.getElementById(id)])
+);
+
+function shuffled(values) {
+  const result = [...values];
+  for (let last = result.length - 1; last > 0; last -= 1) {
+    const other = Math.floor(Math.random() * (last + 1));
+    [result[last], result[other]] = [result[other], result[last]];
+  }
+  return result;
+}
+
+function buttons(container, labels) {
+  return new Promise(resolve => {
+    container.replaceChildren(...labels.map((label, index) => {
+      const button = document.createElement('button');
+      button.textContent = label;
+      button.addEventListener('click', () => {
+        container.querySelectorAll('button').forEach(other => other.classList.toggle('chosen', other === button));
+        resolve(index);
+      });
+      return button;
+    }));
+  });
+}
+
+async function ask(pair) {
+  const causes = shuffled([pair.more, pair.less]);
+  let picked;
+  el.ratioStep.hidden = true;
+  // The cause can still be changed until a ratio is chosen.
+  buttons(el.pair, causes);
+  el.pair.querySelectorAll('button').forEach((button, index) => button.addEventListener('click', () => {
+    picked = causes[index];
+    el.ratioStep.hidden = false;
+  }));
+  const ratio = RATIOS[await buttons(el.ratios, RATIOS.map(r => (r === 1 ? 'About equal' : `${r}×`)))];
+  return { ...pair, picked, ratio };
+}
+
+async function run() {
+  el.intro.hidden = true;
+  el.results.hidden = true;
+  el.quiz.hidden = false;
+  const answers = [];
+  for (const [index, pair] of shuffled(PAIRS).entries()) {
+    el.progress.textContent = `Pair ${index + 1} of ${PAIRS.length}`;
+    answers.push(await ask(pair));
+  }
+  showResults(answers);
+}
+
+const cell = (text, className) => {
+  const td = document.createElement('td');
+  td.textContent = text;
+  if (className) td.className = className;
+  return td;
+};
+
+function showResults(answers) {
+  el.quiz.hidden = true;
+  el.results.hidden = false;
+  const right = answers.filter(a => a.ratio !== 1 && a.picked === a.more).length;
+  el.score.textContent = `You picked the bigger killer in ${right} of ${answers.length} pairs.`;
+  el.resultRows.replaceChildren(...answers.map(a => {
+    const correct = a.ratio !== 1 && a.picked === a.more;
+    const said = a.ratio === 1 ? 'About equal' : `${a.picked}, ${a.ratio}×`;
+    const tr = document.createElement('tr');
+    tr.append(cell(`${a.more} vs ${a.less.toLowerCase()}`), cell(`${correct ? '✓' : '✗'} ${said}`, correct ? 'hit' : 'miss'),
+      cell(`${a.more}, ${a.factor}×`), cell(a.survey));
+    return tr;
+  }));
+  window.scrollTo(0, 0);
+}
+
+el.start.addEventListener('click', run);
+el.again.addEventListener('click', run);
+</script>
+</body>
+</html>
