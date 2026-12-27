@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Green and red die</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f4ef;
+    --text: #22201c;
+    --muted: #6f6a60;
+    --card: #ffffff;
+    --border: #d9d4c8;
+    --accent: #b4521e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1a18;
+      --text: #ece8df;
+      --muted: #a09a8d;
+      --card: #262421;
+      --border: #3d3a34;
+      --accent: #f0935c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 system-ui, sans-serif;
+  }
+  main { max-width: 560px; margin: 0 auto; }
+  .back { display: inline-block; margin-bottom: 12px; color: var(--accent); text-decoration: none; }
+  .back:hover, .back:focus-visible { text-decoration: underline; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  h2 { margin: 24px 0 8px; font-size: 1.15rem; }
+  .die { display: grid; grid-template-columns: repeat(6, 2.2em); gap: 6px; justify-content: center; margin: 12px 0 16px; }
+  .face, .roll { display: inline-flex; align-items: center; justify-content: center; border-radius: 6px;
+    color: #fff; font-weight: 700; }
+  .face { height: 2.2em; }
+  .G { background: #3f8f4f; }
+  .R { background: #c0463b; }
+  .sequences { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 12px 0 16px; }
+  .sequences button { width: 15em; padding: 10px 8px; display: flex; gap: 10px; align-items: center; }
+  .sequences .number { color: var(--muted); width: 1.2em; }
+  .rolls { display: flex; flex-wrap: wrap; gap: 3px; margin: 8px 0; }
+  .roll { width: 1.5em; height: 1.5em; font-size: 0.8rem; }
+  .sequences .roll { width: 1.6em; height: 1.6em; }
+  .roll.hit { outline: 3px solid var(--accent); outline-offset: 1px; }
+  button {
+    font: inherit;
+    color: inherit;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 18px;
+    cursor: pointer;
+  }
+  button.chosen { border-color: var(--accent); border-width: 2px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; font-size: 0.85rem; }
+  tr.yours td { color: var(--accent); font-weight: 600; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">&larr; All exercises</a>
+  <h1>Green and red die</h1>
+  <p class="muted">From <em>Thinking, Fast and Slow</em>, chapter 15 &ndash; the conjunction fallacy without words.</p>
+  <p>A regular six-sided die has <strong>four green faces and two red faces</strong>. It will be rolled 20 times.</p>
+  <div class="die">
+    <span class="face G">G</span><span class="face G">G</span><span class="face G">G</span><span class="face G">G</span>
+    <span class="face R">R</span><span class="face R">R</span>
+  </div>
+  <p>Choose one sequence. You win $25 if your sequence shows up, in this order, anywhere in the 20 rolls.</p>
+  <div id="sequences" class="sequences"></div>
+
+  <section id="reveal" hidden>
+    <p id="feedback"></p>
+    <h2>Look closely</h2>
+    <p>Because the die has twice as many green as red faces, sequence 1 looks unrepresentative &ndash; too many reds,
+       like Linda being a bank teller. Sequence 2 includes two G&rsquo;s and feels like a better fit for this die.</p>
+    <p>But sequence 2 is sequence 1 with a <strong>G added at the front</strong>. Whenever GRGRRR shows up, RGRRR has
+       shown up too. So sequence 2 can only be less likely &ndash; it is the nonverbal equivalent of Linda being a
+       feminist bank teller.</p>
+    <table>
+      <thead><tr><th>Sequence</th><th>Chance it shows up in 20 rolls</th></tr></thead>
+      <tbody id="chanceRows"></tbody>
+    </table>
+    <p>As in the Linda study, representativeness dominated: almost two-thirds of respondents preferred to bet on
+       sequence 2 rather than on sequence 1. Yet when presented with arguments for the two choices, a large majority
+       found the correct argument (favouring sequence 1) more convincing. The words &ldquo;probability&rdquo; and
+       &ldquo;feminist&rdquo; did not appear at all &ndash; so the fallacy is not a misunderstanding of the question.</p>
+
+    <h2>Roll the die</h2>
+    <div class="actions">
+      <button id="rollOnce">Roll 20 times</button>
+      <button id="rollMany">Play 10,000 games</button>
+    </div>
+    <div id="rolls" class="rolls"></div>
+    <p id="rollResult"></p>
+    <table id="manyTable" hidden>
+      <thead><tr><th>Sequence</th><th>Games won (of 10,000)</th></tr></thead>
+      <tbody id="manyRows"></tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+const SEQUENCES = ['RGRRR', 'GRGRRR', 'GRRRRR'];
+// Exact chance that each sequence appears somewhere in 20 rolls with P(G) = 2/3.
+const CHANCE = { RGRRR: 0.125, GRGRRR: 0.081, GRRRRR: 0.041 };
+const ROLLS = 20;
+const GAMES = 10000;
+const FEEDBACK = {
+  RGRRR: 'Correct – sequence 1 is the best bet, though it looks the least like this die.',
+  GRGRRR: 'That is what almost two-thirds of the participants chose. It is the worse bet of the first two.',
+  GRRRRR: 'Few choose this one – and it is indeed the least likely.',
+};
+
+const el = Object.fromEntries(
+  ['sequences', 'reveal', 'feedback', 'chanceRows', 'rollOnce', 'rollMany', 'rolls', 'rollResult', 'manyTable',
+   'manyRows'].map(id => [id, document.getElementById(id)])
+);
+
+let chosen;
+
+const tile = letter => {
+  const span = document.createElement('span');
+  span.className = `roll ${letter}`;
+  span.textContent = letter;
+  return span;
+};
+
+function tableRows(tbody, valueOf) {
+  tbody.replaceChildren(...SEQUENCES.map((sequence, index) => {
+    const tr = document.createElement('tr');
+    tr.className = sequence === chosen ? 'yours' : '';
+    tr.innerHTML = '<td></td><td></td>';
+    tr.cells[0].textContent = `${index + 1}. ${sequence}${sequence === chosen ? ' (yours)' : ''}`;
+    tr.cells[1].textContent = valueOf(sequence);
+    return tr;
+  }));
+}
+
+el.sequences.replaceChildren(...SEQUENCES.map((sequence, index) => {
+  const button = document.createElement('button');
+  const number = document.createElement('span');
+  number.className = 'number';
+  number.textContent = `${index + 1}.`;
+  button.append(number, ...[...sequence].map(tile));
+  button.setAttribute('aria-label', `Sequence ${index + 1}: ${sequence}`);
+  button.addEventListener('click', () => {
+    chosen = sequence;
+    el.sequences.querySelectorAll('button').forEach(other => other.classList.toggle('chosen', other === button));
+    el.feedback.textContent = FEEDBACK[sequence];
+    tableRows(el.chanceRows, s => `${(100 * CHANCE[s]).toFixed(1)}%`);
+    el.reveal.hidden = false;
+  });
+  return button;
+}));
+
+const rollGame = () => Array.from({ length: ROLLS }, () => (Math.random() < 2 / 3 ? 'G' : 'R')).join('');
+
+el.rollOnce.addEventListener('click', () => {
+  const game = rollGame();
+  const start = game.indexOf(chosen);
+  el.rolls.replaceChildren(...[...game].map((letter, index) => {
+    const span = tile(letter);
+    if (start >= 0 && index >= start && index < start + chosen.length) span.classList.add('hit');
+    return span;
+  }));
+  const winners = SEQUENCES.filter(sequence => game.includes(sequence)).map(s => SEQUENCES.indexOf(s) + 1);
+  el.rollResult.textContent = `${start >= 0 ? 'You win $25!' : 'Your sequence did not show up.'} ` +
+    (winners.length ? `Sequences that showed up: ${winners.join(', ')}.` : 'None of the three showed up.');
+});
+
+el.rollMany.addEventListener('click', () => {
+  const wins = Object.fromEntries(SEQUENCES.map(sequence => [sequence, 0]));
+  for (let game = 0; game < GAMES; game += 1) {
+    const rolls = rollGame();
+    SEQUENCES.forEach(sequence => rolls.includes(sequence) && (wins[sequence] += 1));
+  }
+  tableRows(el.manyRows, sequence => wins[sequence].toLocaleString('en-US'));
+  el.manyTable.hidden = false;
+});
+</script>
+</body>
+</html>
